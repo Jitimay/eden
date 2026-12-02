@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { expect } from '@playwright/test';
+import { fixtureDatabase,fixtureServer,staffEmail,staffPassword } from './fixture-server.mjs';
+
+async function freePort() {
+  const socket = createServer();
+  socket.listen(0,'127.0.0.1');
+  await once(socket,'listening');
+  const port = socket.address().port;
+  await new Promise(resolve=>socket.close(resolve));
+  return port;
+}
+
+test('mobile bilingual navigation and booking workflow', {timeout:120000},async ()=>{
+  const db = await fixtureDatabase();
+  let server, app, browser;
+  try {
+    server = await fixtureServer(db);
+    const port = await freePort();
+    const base = 'http://127.0.0.1:'+port;
+    const env = {...process.env,NODE_ENV:'development',NEXT_TELEMETRY_DISABLED:'1',
+      SITE_URL:base,SUPABASE_URL:'http://127.0.0.1:'+server.address().port,
+      SUPABASE_PUBLISHABLE_KEY:'fixture-publishable',SUPABASE_SERVICE_ROLE_KEY:'fixture-service-role',
+      EDEN_DEMO:'true',RESEND_API_KEY:'',RESERVATION_FROM_EMAIL:''};
+    app = spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--webpack','--hostname','127.0.0.1','--port',String(port)],{env,stdio:['ignore','pipe','pipe']});
+    let logs='';
+    app.stdout.on('data',chunk=>logs+=chunk);
+    app.stderr.on('data',chunk=>logs+=chunk);
+    let ready = false;
+    for (let attempt=0;attempt<70;attempt++) {
+      try { ready = (await fetch(base+'/robots.txt')).ok; } catch { /* Waiting for the app. */ }
+      if (ready || app.exitCode!==null) break;
+      await delay(500);
+    }
+    assert.ok(ready,logs);
+    browser = await chromium.launch(process.env.EDEN_BROWSER_CHANNEL ? {channel:process.env.EDEN_BROWSER_CHANNEL} : {});
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const check = async (url, heading) => {
+      await page.goto(base+url);
+      await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+    };
+    try {
+      await check('/','Le Burundi, au grand air.');
+      await expect(page.locator('html')).toHaveAttribute('lang','fr');
+      const overflow = await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth);
+      assert.equal(overflow,false);
+      await page.getByText('Menu',{exact:true}).click();
+      await page.getByRole('link',{name:'Expériences',exact:true}).click();
+      await expect(page.getByRole('heading',{name:'Expériences',exact:true})).toBeVisible();
+      const demo = page.getByRole('link',{name:/DÉMO — Sortie à Karera/}).first();
+      await expect(demo).toBeVisible();
+      const tripUrl = await demo.getAttribute('href');
+      const departure = new URL(tripUrl,base).searchParams.get('departure');
+      await check(tripUrl,'DÉMO — Sortie à Karera');
+      await page.getByRole('link',{name:'English',exact:true}).click();
+      await expect(page).toHaveURL(base+tripUrl.replace('/fr/','/en/'));
+      await expect(page.locator('html')).toHaveAttribute('lang','en');
+      await expect(page.getByRole('heading',{name:'DEMO — Karera outing',exact:true})).toBeVisible();
+      await page.getByLabel('Number of guests').fill('2');
+      await page.getByLabel('Full name').fill('Demo Guest');
+      await page.getByLabel('Email or phone').fill('guest@example.invalid');
+      await page.getByRole('button',{name:'Request reservation'}).click();
+      await expect(page.getByRole('status')).toContainText('Reservation requested');
+      const reference = (await db.query('select id from reservations')).rows[0].id;
+      await expect(page.getByRole('status')).toContainText(reference);
+      await check('/admin','Staff sign-in');
+      await page.getByLabel('Email',{exact:true}).fill(staffEmail);
+      await page.getByLabel('Password',{exact:true}).fill(staffPassword);
+      await page.getByRole('button',{name:'Sign in'}).click();
+      await expect(page.getByRole('heading',{name:'Staff dashboard'})).toBeVisible();
+      await expect(page.getByText('Policies awaiting approved copy')).toBeVisible();
+      await expect(page.getByText('Demo Guest · requested')).toBeVisible();
+      await page.getByRole('button',{name:'Confirm',exact:true}).click();
+      await expect(page.getByText('Demo Guest · confirmed')).toBeVisible();
+      assert.equal((await db.query('select status from reservations where id=$1',[reference])).rows[0].status,'confirmed');
+      await check(tripUrl.replace('/fr/','/en/'),'DEMO — Karera outing');
+      await expect(page.getByText('Sold out',{exact:true})).toBeVisible();
+      await expect(page.getByLabel('Departure',{exact:true})).not.toHaveValue(departure);
+      await check('/en/private-trips','Private trips');
+      for (const [label,value] of [['Preferred dates','January (fixture)'],['Experience of interest','Karera'],['Transport needs','Group pickup'],['Full name','Demo Organizer'],['Email or phone','organizer@example.invalid']]) {
+        await page.getByLabel(label,{exact:true}).fill(value);
+      }
+      await page.getByRole('button',{name:'Send',exact:true}).click();
+      await expect(page.getByRole('status')).toContainText('Message received');
+      await check('/fr/contact','Contact');
+      await page.getByLabel('Nom complet').fill('Contact Démo');
+      await page.getByLabel('E-mail ou téléphone').fill('contact@example.invalid');
+      await page.getByLabel('Message',{exact:true}).fill('Message de vérification locale.');
+      await page.getByRole('button',{name:'Envoyer',exact:true}).click();
+      await expect(page.getByRole('status')).toContainText('Message reçu');
+      await check('/admin','Staff dashboard');
+      await expect(page.getByText('Demo Organizer')).toBeVisible();
+      await expect(page.getByText('Contact Démo')).toBeVisible();
+    } catch (error) {
+      console.error(logs);
+      throw error;
+    }
+  } finally {
+    await browser?.close();
+    if (app && app.exitCode===null) {
+      const closed = once(app,'exit');
+      app.kill();
+      await closed;
+    }
+    if (server) await new Promise(resolve=>server.close(resolve));
+    await db.close();
+  }
+});

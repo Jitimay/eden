@@ -1,0 +1,101 @@
+'use server';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { authClient, staffDatabase } from '../../lib/db';
+import { safeUrl, locales } from '../../lib/content';
+import { emailReservation } from '../../lib/email';
+import { localizedFields, type ContentTable } from '../../lib/admin-fields';
+
+const field = (form:FormData,key:string) => String(form.get(key) ?? '').trim();
+const id = z.uuid();
+const slug = z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+const integer = (min:number,max:number) => z.coerce.number().int().min(min).max(max);
+const photo = z.object({src:z.string().max(2048).refine(value=>Boolean(safeUrl(value))),fr:z.string().trim().min(1).max(240),en:z.string().trim().min(1).max(240),demo:z.boolean().optional()});
+const photos = z.array(photo).max(30);
+function photoList(raw:string) { return photos.parse(JSON.parse(raw || '[]')); }
+function done(result:string):never {
+  redirect('/admin?notice='+encodeURIComponent(result));
+}
+async function requireStaff() {
+  const db = await staffDatabase();
+  if (!db) redirect('/admin');
+  return db;
+}
+function saved() {
+  revalidatePath('/', 'layout');
+  done('saved');
+}
+
+export async function signIn(form:FormData) {
+  const auth = await authClient();
+  if (!auth) done('configuration');
+  const parsed = z.object({email:z.email(),password:z.string().min(1).max(500)}).safeParse({email:field(form,'email'),password:form.get('password')});
+  if (!parsed.success) done('login');
+  const {error} = await auth.auth.signInWithPassword(parsed.data);
+  if (error) done('login');
+  if (!await staffDatabase()) {
+    await auth.auth.signOut();
+    done('denied');
+  }
+  redirect('/admin');
+}
+export async function signOut() {
+  const auth = await authClient();
+  await auth?.auth.signOut();
+  redirect('/admin');
+}
+
+export async function saveContent(table:ContentTable, existing:string|null, form:FormData) {
+  const db = await requireStaff();
+  if (!(table in localizedFields)) done('invalid');
+  let values;
+  try {
+    const copy = Object.fromEntries(locales.map(lang=>[lang,Object.fromEntries(Object.keys(localizedFields[table]).map(key=>{
+      const value = z.string().max(20000).parse(field(form,lang+'_'+key));
+      if ((key==='title' || key==='intro') && !value) throw new Error('missing translation');
+      if (key==='map' && value && !safeUrl(value)) throw new Error('map URL');
+      return [key,value];
+    }))]));
+    if (table === 'settings') {
+      const email = field(form,'email');
+      const phone = field(form,'phone');
+      const instagram = field(form,'instagram'), whatsapp = field(form,'whatsapp');
+      if (email) z.email().parse(email);
+      if (phone) z.string().regex(/^\+?[\d ()-]{7,25}$/).parse(phone);
+      for (const url of [instagram,whatsapp]) if (url && !url.startsWith('https://')) throw new Error('https URL');
+      values = {id:1,name:z.string().min(1).max(150).parse(field(form,'name')),email:email||null,phone:phone||null,instagram:instagram||null,whatsapp:whatsapp||null,business:z.string().max(3000).parse(field(form,'business')),gallery:photoList(field(form,'gallery')),...copy};
+    } else {
+      const destination = field(form,'destination');
+      values = {slug:slug.parse(existing ?? field(form,'slug')),published:form.has('published'),photos:photoList(field(form,'photos')),...copy,
+        ...(table==='experiences' ? {category:slug.parse(field(form,'category')),destination:destination ? slug.parse(destination) : null,...(existing ? {} : {demo:false})} : {})};
+    }
+  } catch { done('invalid'); }
+  const result = existing ? await db.from(table).update(values).eq(table==='settings'?'id':'slug',existing).select().single() : await db.from(table).insert(values);
+  if (result.error) done(result.error.code==='23505'?'duplicate':'save_failed');
+  saved();
+}
+
+export async function saveDeparture(existing:string|null, form:FormData) {
+  const db = await requireStaff();
+  let values;
+  try {
+    if (existing) id.parse(existing);
+    const localTime = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/).parse(field(form,'starts_at'));
+    values = {experience:slug.parse(field(form,'experience')),starts_at:new Date(localTime+':00+02:00').toISOString(),
+      price_bif:integer(0,2147483647).parse(field(form,'price_bif')),capacity:integer(1,10000).parse(field(form,'capacity')),published:form.has('published'),closed:form.has('closed')};
+  } catch { done('invalid'); }
+  const result = existing ? await db.from('departures').update(values).eq('id',existing).select().single() : await db.from('departures').insert(values);
+  if (result.error) done(result.error.message==='capacity'?'capacity':result.error.code==='23505'?'duplicate':'save_failed');
+  saved();
+}
+
+export async function changeReservation(booking:string, form:FormData) {
+  const db = await requireStaff();
+  const next = z.enum(['confirmed','declined','cancelled']).safeParse(field(form,'status'));
+  if (!next.success || !id.safeParse(booking).success) done('invalid');
+  const {data,error} = await db.rpc('change_reservation',{p_id:booking,p_status:next.data});
+  if (error) done(error.message==='capacity'?'capacity':error.message==='invalid_transition'?'transition':'save_failed');
+  if (data.changed && data.status==='confirmed') await emailReservation(data.contact,data.locale,data.id,'confirmed');
+  saved();
+}

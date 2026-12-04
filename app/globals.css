@@ -173,3 +173,18 @@ summary {cursor:pointer}
 @media (prefers-reduced-motion:reduce) {
   .destination-tile img {transition:none}
 }
+
+.regions-section {scroll-margin-top:2rem}
+.regions-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3rem;margin:1.5rem 0 0;padding:0;list-style:none}
+.regions-grid li {margin:0}
+.region-card {height:100%;display:block;overflow:hidden;border:1px solid var(--line);border-radius:.8rem;text-decoration:none}
+.region-card:hover h3 {text-decoration:underline}
+.region-image {position:relative;aspect-ratio:5/4;background:#edf8fa}
+.region-image img {object-fit:cover}
+.region-copy {position:relative;padding:1rem 3rem 1rem 1rem}
+.region-copy h3 {color:var(--brand-deep);margin:0}
+.region-copy p {margin:.45rem 0 0}
+.region-arrow {position:absolute;right:1rem;top:1rem;color:var(--brand-deep)}
+.region-credit {font-size:.8rem}
+@media (max-width:900px) {.regions-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px) {.regions-grid {grid-template-columns:minmax(0,1fr)}}

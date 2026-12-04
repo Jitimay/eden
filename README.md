@@ -1,4 +1,4 @@
-# Eden Travel Agency
+# Eden Global Travels
 
 A bilingual Next.js website and Supabase-backed staff dashboard for departures, reservations, and private trips in Burundi.
 

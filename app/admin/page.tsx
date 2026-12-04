@@ -8,7 +8,7 @@ import { changeReservation, saveContent, saveDeparture, signIn, signOut } from '
 import { PhotoFields } from './photos';
 
 export const dynamic = 'force-dynamic';
-export const metadata:Metadata = {title:'Staff | Eden Travel Agency',robots:{index:false,follow:false}};
+export const metadata:Metadata = {title:'Staff | Eden Global Travels',robots:{index:false,follow:false}};
 const messages:Record<string,string> = {
   configuration:'Supabase is not configured.',login:'Check your email and password.',denied:'This account has no staff access.',
   saved:'Saved.',invalid:'Check the required fields, dates, and photo entries.',save_failed:'The change could not be saved.',

@@ -24,7 +24,7 @@ export type Settings = {
 export type Entry = {slug: string; published: boolean; fr: Copy; en: Copy; photos: Photo[]};
 export type Experience = Entry & {category: string; destination?: string; demo: boolean};
 export type Departure = {id: string; experience: string; starts_at: string; price_bif: number; remaining: number; closed: boolean};
-export const defaults: Settings = {id:1,name:'Eden Travel Agency',instagram:'https://www.instagram.com/traveledennow/',fr:{},en:{},gallery:[]};
+export const defaults: Settings = {id:1,name:'Eden Global Travels',instagram:'https://www.instagram.com/traveledennow/',fr:{},en:{},gallery:[]};
 export const fallbackDestinations: Entry[] = [
   {slug:'karera',published:true,photos:[],fr:{title:'Chutes de Karera',intro:'Découvrez les cascades de Karera, dans le sud-est du Burundi.'},en:{title:'Karera Falls',intro:'Discover the Karera waterfalls in southeastern Burundi.'}},
   {slug:'tanganyika',published:true,photos:[],fr:{title:'Lac Tanganyika',intro:'Explorez les rives burundaises du lac Tanganyika.'},en:{title:'Lake Tanganyika',intro:'Explore the Burundian shores of Lake Tanganyika.'}},
@@ -38,8 +38,8 @@ export const fallbackDestinations: Entry[] = [
 ];
 export const historical: Experience = {
   slug:'adventure-brunch-karera', category:'nature', destination:'karera', demo:false,published:true,photos:[],
-  fr:{title:'Adventure Brunch aux chutes de Karera',intro:'La sortie annoncée pour le 11 juillet 2026 est passée.',location:'Chutes de Karera'},
-  en:{title:'Adventure Brunch at Karera Falls',intro:'The outing advertised for July 11, 2026 has passed.',location:'Karera Falls'}
+  fr:{title:'Adventure Brunch aux chutes de Karera',intro:'Annoncée pour le 11 juillet 2026, cette édition proposait de découvrir les chutes de Karera autour d’un programme mêlant aventure, gastronomie, musique et culture.',location:'Chutes de Karera'},
+  en:{title:'Adventure Brunch at Karera Falls',intro:'Advertised for July 11, 2026, this edition invited guests to discover Karera Falls through adventure, dining, music, and culture.',location:'Karera Falls'}
 };
 export const date = (value: string, lang: Locale) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'Africa/Bujumbura'}).format(new Date(value));
 export const price = (value: number, lang: Locale) => new Intl.NumberFormat(lang).format(value) + ' BIF';

@@ -116,7 +116,10 @@ export default async function PublicPage({params,searchParams}:Props) {
     {label:l('Explorer','Explore'),links:[navLink('experiences'),navLink('destinations')]},
     {label:l('Notre agence','Our agency'),links:[navLink('about'),navLink('contact')]}
   ];
-  const privateTrip = navLink('private');
+  const privateTrip = {...navLink('private'),current:page==='private' && query.group!=='partner'};
+  const partnership = page==='private' && query.group==='partner';
+  const partnerLink = {href:privateTrip.href+'?group=partner',label:l('Partenariats','Partnerships'),current:partnership};
+  groups[1].links.push(partnerLink);
   const navigationLabel = l('Navigation principale','Main navigation');
   const navigationKey = href(lang,page,slug);
   const privateAction = l('Planifier un voyage privé','Plan a private trip');
@@ -125,11 +128,13 @@ export default async function PublicPage({params,searchParams}:Props) {
   const linkLanguage = href(other,page,slug);
   const retained = new URLSearchParams();
   for (const key of ['departure','type']) if (typeof query[key] === 'string') retained.set(key,query[key]);
+  if (partnership) retained.set('group','partner');
   const languageHref = retained.size ? linkLanguage+'?'+retained : linkLanguage;
   let body:React.ReactNode;
 
   if (page === 'home') {
     const next = available.find(({d})=>!d.closed && d.remaining>0) || available[0];
+    const karera = experiences.find(item=>item.slug==='adventure-brunch-karera');
     const heroPhoto = settings.gallery[0] || waterfall;
     body = <>
       <section className="hero">
@@ -145,6 +150,10 @@ export default async function PublicPage({params,searchParams}:Props) {
       </section>
       <section className="section split"><div><p className="eyebrow">{l('Le calendrier','The calendar')}</p><h2>{l('Prochain départ','Next departure')}</h2></div>{next ? <TripCard {...next} lang={lang}/> : <Empty lang={lang}/>}</section>
       <section className="section intro"><p className="eyebrow">{settings.name}</p><h2>{l('Des sorties à partager','Days out to share')}</h2><p>{copy.about || l('Eden organise des sorties et des voyages privés au Burundi pour les familles, les groupes et les partenaires de voyage.','Eden organizes outings and private trips in Burundi for families, groups, and travel partners.')}</p></section>
+      {karera && <section className="section split">
+        <div><p className="eyebrow">{l('Campagne passée','Past campaign')}</p><h2>{karera[lang].title}</h2></div>
+        <div><p>{karera[lang].intro}</p><Link className="text-link" href={href(lang,'experiences',karera.slug)}>{l('Voir la campagne','View campaign')} ↗</Link></div>
+      </section>}
       <section className="section">
         <div className="destination-heading">
           <h2>{label(lang,'destinations')}</h2>
@@ -203,8 +212,8 @@ export default async function PublicPage({params,searchParams}:Props) {
       [settings.email,settings.email ? 'mailto:'+settings.email : undefined],
       [settings.phone,settings.phone ? 'tel:'+settings.phone : undefined]
     ];
-    body = <section className="section split form-page"><div>{title(page)}<p className="lead">{page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs.','Tell us about the outing you have in mind for your family, company, or travelers.') : copy.contact || l('Une question sur une sortie ou un voyage au Burundi ? Écrivez-nous.','Have a question about an outing or travel in Burundi? Get in touch.')}</p>
-      {page==='contact' && <><div className="contact-links">{contacts.map(([name,url])=>url && <a className="text-link" key={url} href={url}>{name} ↗</a>)}</div>{settings.business && <p className="multiline">{settings.business}</p>}</>}</div><SubmissionForm lang={lang} kind={page}/></section>;
+    body = <section className="section split form-page"><div>{partnership ? <h1>{partnerLink.label}</h1> : title(page)}<p className="lead">{partnership ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.') : page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs.','Tell us about the outing you have in mind for your family, company, or travelers.') : copy.contact || l('Une question sur une sortie ou un voyage au Burundi ? Écrivez-nous.','Have a question about an outing or travel in Burundi? Get in touch.')}</p>
+      {page==='contact' && <><div className="contact-links">{contacts.map(([name,url])=>url && <a className="text-link" key={url} href={url}>{name} ↗</a>)}</div>{settings.business && <p className="multiline">{settings.business}</p>}</>}</div><SubmissionForm key={partnership ? 'partner' : page} lang={lang} kind={page} partner={partnership}/></section>;
   } else {
     body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || (page==='about' ? l('Eden organise des sorties et des voyages privés au Burundi. Contactez l’équipe pour préparer une sortie avec votre groupe.','Eden organizes outings and private trips in Burundi. Get in touch to plan a day out with your group.') : l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.'))}</p>
     <Link className="text-link" href={href(lang,'contact')}>{label(lang,'contact')} ↗</Link></section>;

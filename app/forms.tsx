@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { date, price, t, type Departure, type Locale } from '../lib/content';
 
-export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string}) {
+export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;partner?:boolean}) {
   const key = useRef('');
   const fingerprint = useRef('');
   const busy = useRef(false);
@@ -42,7 +42,7 @@ export function SubmissionForm({lang,kind,departures=[],initialDeparture,interes
   return <form className="form" onSubmit={submit}>
     {kind === 'reservation' && <div className="form-field"><label htmlFor="booking-departure">{l('Départ','Departure')}</label><select id="booking-departure" name="departure" defaultValue={initialDeparture} required>{departures.map(d=><option key={d.id} value={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)}</option>)}</select></div>}
     {kind === 'private' && <>
-      <label>{l('Type de groupe','Group type')}<select name="group"><option value="family">{l('Famille','Family')}</option><option value="company">{l('Entreprise','Company')}</option><option value="partner">{l('Partenaire de voyage','Travel partner')}</option><option value="other">{l('Autre groupe','Other group')}</option></select></label>
+      <label>{l('Type de groupe','Group type')}<select name="group" defaultValue={partner ? 'partner' : 'family'}><option value="family">{l('Famille','Family')}</option><option value="company">{l('Entreprise','Company')}</option><option value="partner">{l('Partenaire de voyage','Travel partner')}</option><option value="other">{l('Autre groupe','Other group')}</option></select></label>
       <label>{l('Dates souhaitées','Preferred dates')}<input name="dates" required maxLength={160}/></label>
       <label>{l('Expérience souhaitée','Experience of interest')}<input name="interest" defaultValue={interest} required maxLength={200}/></label>
       <label>{l('Besoins de transport','Transport needs')}<input name="transport" required maxLength={160}/></label>

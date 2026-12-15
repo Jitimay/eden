@@ -62,11 +62,15 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
     openGraph:{type:'website',title,description,url,images,locale:lang==='fr'?'fr_BI':'en_GB'},twitter:{card:'summary_large_image',title,description,images}};
 }
 
-function ServiceCards({lang}:{lang:Locale}) {
-  return <ul className="agency-cards">{services.map(service=>{
+function ServiceList({lang}:{lang:Locale}) {
+  return <ul className="service-list">{services.map(service=>{
     const [name,description] = service[lang];
-    return <li key={service.id}><h3>{name}</h3><p>{description}</p>
-      <Link className="text-link" href={href(lang,'contact')+'?service='+service.id}>{t(lang,'Contacter Eden','Contact Eden')}<span className="sr-only"> · {name}</span> ↗</Link>
+    return <li key={service.id}>
+      <Link className="service-row" href={href(lang,'contact')+'?service='+service.id}>
+        <h3>{name}</h3>
+        <p>{description}</p>
+        <span className="service-action">{t(lang,'Faire une demande','Send an inquiry')} <span aria-hidden="true">↗</span></span>
+      </Link>
     </li>;
   })}</ul>;
 }
@@ -183,7 +187,7 @@ export default async function PublicPage({params,searchParams}:Props) {
         <h2>{copy.gateway || agency.gateway}</h2><p>{copy.about || agency.about}</p>
         <Link className="text-link" href={href(lang,'about')}>{label(lang,'about')} ↗</Link>
       </section>
-      <section className="section"><h2>{label(lang,'services')}</h2><ServiceCards lang={lang}/></section>
+      <section className="section"><h2>{label(lang,'services')}</h2><ServiceList lang={lang}/></section>
       {karera && <section className="section split">
         <div><p className="eyebrow">{l('Campagne passée','Past campaign')}</p><h2>{karera[lang].title}</h2></div>
         <div><p>{karera[lang].intro}</p><Link className="text-link" href={href(lang,'experiences',karera.slug)}>{l('Voir la campagne','View campaign')} ↗</Link></div>
@@ -261,7 +265,7 @@ export default async function PublicPage({params,searchParams}:Props) {
       </div>
     </article>;
   } else if (page === 'services') {
-    body = <section className="section">{title(page)}<ServiceCards lang={lang}/></section>;
+    body = <section className="section">{title(page)}<ServiceList lang={lang}/></section>;
   } else if (page === 'private' || page === 'contact') {
     body = <section className="section split form-page"><div>{partnership ? <h1>{partnerLink.label}</h1> : title(page)}<p className="lead">{partnership ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.') : page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.') : copy.contact || l('Parlez-nous du service ou du voyage qui vous intéresse.','Tell us about the service or trip you’re interested in.')}</p>
       {page==='contact' && <>

@@ -1,3 +1,4 @@
+import { agencyCopy, socialPlatforms } from '../../lib/agency';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { staffDatabase } from '../../lib/db';
@@ -21,7 +22,10 @@ function ContentForm({table,entry,settings,destinations=[]}:{table:ContentTable;
   return <form className="form admin-form" action={saveContent.bind(null,table,entry?.slug ?? (settings ? '1' : null))}>
     {table==='settings' && settings ? <>
       <label>Agency name<input name="name" required defaultValue={settings.name}/></label>
-      {(['instagram','whatsapp','email','phone','business'] as const).map(key=><label key={key}>{key}<input name={key} defaultValue={settings[key] ?? ''}/></label>)}
+      {(['email','phone','alternate_phone','business'] as const).map(key=><label key={key}>{key==='alternate_phone'?'Alternate phone':key}<input name={key} defaultValue={settings[key] ?? ''}/></label>)}
+      {(Object.keys(socialPlatforms) as (keyof typeof socialPlatforms)[]).map(platform=><label key={platform}>
+        {socialPlatforms[platform]} URL<input name={platform} type="url" defaultValue={settings[platform] ?? ''}/>
+      </label>)}
     </> : <>
       {!entry && <label>URL slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"/></label>}
       <label className="check"><input type="checkbox" name="published" defaultChecked={entry?.published}/> Published</label>
@@ -32,7 +36,7 @@ function ContentForm({table,entry,settings,destinations=[]}:{table:ContentTable;
     </>}
     <div className="admin-grid">{locales.map(lang=><fieldset key={lang}><legend>{lang==='fr'?'French':'English'}</legend>
       {Object.entries(localizedFields[table]).map(([key,name])=><label key={key}>{name}
-        <textarea name={lang+'_'+key} rows={key==='intro' || key==='itinerary' || key==='terms' || key==='privacy' ? 4 : 2} defaultValue={current?.[lang][key] ?? ''} required={key==='title' || key==='intro'} maxLength={20000}/>
+        <textarea name={lang+'_'+key} rows={key==='intro' || key==='itinerary' || key==='terms' || key==='privacy' ? 4 : 2} defaultValue={current?.[lang][key] ?? (table==='settings' ? (agencyCopy[lang] as Record<string,string>)[key] : undefined) ?? ''} required={key==='title' || key==='intro'} maxLength={20000}/>
       </label>)}
     </fieldset>)}</div>
     <PhotoFields name={table==='settings'?'gallery':'photos'} initial={settings?.gallery ?? entry?.photos ?? []} label={table==='settings'?'Past outing gallery':'Photos'}/>

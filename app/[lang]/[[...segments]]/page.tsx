@@ -1,7 +1,9 @@
+import { siteOrigin } from '../../../lib/site-origin';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { agencyCopy, services, socialPlatforms, travelBenefits } from '../../../lib/agency';
 import { catalog } from '../../../lib/db';
 import { date, href, localeOf, paths, price, safeUrl, status, t, type Departure, type Entry, type Experience, type Locale, type Page, type Photo } from '../../../lib/content';
 import { SubmissionForm } from '../../forms';
@@ -13,6 +15,7 @@ type Props = {params:Promise<{lang:string;segments?:string[]}>;searchParams:Prom
 const pageNames:Record<Page,[string,string]> = {
   home:['Accueil','Home'],experiences:['Expériences','Experiences'],private:['Voyages privés','Private trips'],
   destinations:['Découvrir le Burundi','Discover Burundi'],about:['À propos','About'],contact:['Contact','Contact'],
+  services:['Nos services','Our Services'],
   terms:['Conditions de réservation','Booking terms'],privacy:['Confidentialité','Privacy']
 };
 function parse(lang:Locale, segments:string[]=[]):{page:Page;slug?:string} {
@@ -22,6 +25,7 @@ function parse(lang:Locale, segments:string[]=[]):{page:Page;slug?:string} {
   return {page,slug};
 }
 const label = (lang:Locale,page:Page) => t(lang,...pageNames[page]);
+const officeMapUrl = 'https://maps.app.goo.gl/ywBSf56wWcktF15EA';
 const stock: Photo = {src:'/landscape.jpg',fr:'Lac entre des montagnes boisées',en:'Lake between forested mountains',demo:true};
 
 const waterfall: Photo = {src:'/waterfall.jpg',fr:'Cascade entre des rochers',en:'Waterfall between rocks',demo:true};
@@ -49,13 +53,22 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
   const data = await catalog();
   const entry = slug ? (page === 'experiences' ? data.experiences : data.destinations).find(item=>item.slug===slug) : undefined;
   const title = entry?.[lang].title || (page === 'home' ? data.settings.name : label(lang,page)+' | '+data.settings.name);
-  const description = entry?.[lang].intro || t(lang,'Sorties et voyages privés au Burundi.','Outdoor experiences and private trips in Burundi.');
+  const description = entry?.[lang].intro || t(lang,'Agence de voyage à Bujumbura. Billetterie, circuits, assistance visa, hôtels et voyages sur mesure.','Travel agency in Bujumbura offering flights, tours, visa assistance, hotels, and tailor-made travel.');
   const url = href(lang,page,slug);
   const images = [safeUrl(entry?.photos[0]?.src) || (page==='home' ? safeUrl(data.settings.gallery[0]?.src) : undefined) || (page==='home' ? '/waterfall.jpg' : '/landscape.jpg')];
-  return {metadataBase:new URL(process.env.SITE_URL || 'http://localhost:3000'),title,description,
+  return {metadataBase:new URL(siteOrigin()),title,description,
     alternates:{canonical:url,languages:{fr:href('fr',page,slug),en:href('en',page,slug)}},
     robots:entry && 'demo' in entry && entry.demo ? {index:false,follow:false} : undefined,
     openGraph:{type:'website',title,description,url,images,locale:lang==='fr'?'fr_BI':'en_GB'},twitter:{card:'summary_large_image',title,description,images}};
+}
+
+function ServiceCards({lang}:{lang:Locale}) {
+  return <ul className="agency-cards">{services.map(service=>{
+    const [name,description] = service[lang];
+    return <li key={service.id}><h3>{name}</h3><p>{description}</p>
+      <Link className="text-link" href={href(lang,'contact')+'?service='+service.id}>{t(lang,'Contacter Eden','Contact Eden')}<span className="sr-only"> · {name}</span> ↗</Link>
+    </li>;
+  })}</ul>;
 }
 
 function Empty({lang}:{lang:Locale}) {
@@ -106,8 +119,20 @@ export default async function PublicPage({params,searchParams}:Props) {
   const query = await searchParams;
   const {settings,destinations,experiences,departures} = await catalog();
   const copy = settings[lang];
-  const other = lang === 'fr' ? 'en' : 'fr';
+  const agency = agencyCopy[lang];
   const l = (fr:string,en:string) => t(lang,fr,en);
+  const socialLinks = (Object.keys(socialPlatforms) as (keyof typeof socialPlatforms)[]).flatMap(platform=>{
+    const url = safeUrl(settings[platform]);
+    return url ? [[socialPlatforms[platform],url] as const] : [];
+  });
+  const officeLinks = [
+    ...[settings.phone,settings.alternate_phone].filter((number):number is string=>Boolean(number)).map(number=>[number,'tel:'+number.replace(/[^+\d]/g,'')] as const),
+    settings.email ? [settings.email,'mailto:'+settings.email] as const : null,
+    [l('Ouvrir dans Google Maps','Open in Google Maps'),officeMapUrl] as const
+  ].filter(link=>link!==null);
+
+  const service = page==='contact' ? services.find(item=>item.id===query.service) : undefined;
+  const other = lang === 'fr' ? 'en' : 'fr';
   const available = departures.flatMap(d => {
     const trip = experiences.find(e=>e.slug===d.experience);
     return trip ? [{d,trip}] : [];
@@ -116,7 +141,7 @@ export default async function PublicPage({params,searchParams}:Props) {
   const region = page==='private' ? regions.find(item=>item.id===query.region) : undefined;
   const groups = [
     {label:l('Explorer','Explore'),links:[navLink('experiences'),navLink('destinations'),{href:href(lang)+'#world-regions',label:l('Voyages dans le monde','Worldwide travel'),current:false}]},
-    {label:l('Notre agence','Our agency'),links:[navLink('about'),navLink('contact')]}
+    {label:l('Notre agence','Our agency'),links:[navLink('about'),navLink('services'),navLink('contact')]}
   ];
   const privateTrip = {...navLink('private'),current:page==='private' && query.group!=='partner'};
   const partnership = page==='private' && query.group==='partner';
@@ -132,6 +157,7 @@ export default async function PublicPage({params,searchParams}:Props) {
   for (const key of ['departure','type']) if (typeof query[key] === 'string') retained.set(key,query[key]);
   if (partnership) retained.set('group','partner');
   if (region) retained.set('region',region.id);
+  if (service) retained.set('service',service.id);
   const languageHref = retained.size ? linkLanguage+'?'+retained : linkLanguage;
   let body:React.ReactNode;
 
@@ -152,7 +178,12 @@ export default async function PublicPage({params,searchParams}:Props) {
         {heroPhoto.demo && <small className="hero-credit">{l('Photo d’illustration','Illustrative photo')}</small>}
       </section>
       <section className="section split"><div><p className="eyebrow">{l('Le calendrier','The calendar')}</p><h2>{l('Prochain départ','Next departure')}</h2></div>{next ? <TripCard {...next} lang={lang}/> : <Empty lang={lang}/>}</section>
-      <section className="section intro"><p className="eyebrow">{settings.name}</p><h2>{l('Des sorties à partager','Days out to share')}</h2><p>{copy.about || l('Eden organise des sorties au Burundi et accompagne les familles, les groupes et les partenaires dans leurs projets de voyage à travers le monde.','Eden organizes outings in Burundi and helps families, groups, and travel partners plan private trips worldwide.')}</p></section>
+      <section className="section intro">
+        <p className="eyebrow">{copy.motto || agency.motto}</p>
+        <h2>{copy.gateway || agency.gateway}</h2><p>{copy.about || agency.about}</p>
+        <Link className="text-link" href={href(lang,'about')}>{label(lang,'about')} ↗</Link>
+      </section>
+      <section className="section"><h2>{label(lang,'services')}</h2><ServiceCards lang={lang}/></section>
       {karera && <section className="section split">
         <div><p className="eyebrow">{l('Campagne passée','Past campaign')}</p><h2>{karera[lang].title}</h2></div>
         <div><p>{karera[lang].intro}</p><Link className="text-link" href={href(lang,'experiences',karera.slug)}>{l('Voir la campagne','View campaign')} ↗</Link></div>
@@ -210,16 +241,41 @@ export default async function PublicPage({params,searchParams}:Props) {
       <div className="cards">{destination.photos.length ? destination.photos.map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>) : <DestinationPicture item={destination} lang={lang}/>}</div>
       {related.length>0 && <section className="detail"><h2>{l('Expériences liées','Related experiences')}</h2><ul>{related.map(item=><li key={item.slug}><Link className="text-link" href={href(lang,'experiences',item.slug)}>{item[lang].title} ↗</Link></li>)}</ul></section>}
     </> : <>{title(page)}<DestinationCards items={destinations} lang={lang}/></>}</section>;
+  } else if (page === 'about') {
+    body = <article className="section">
+      <p className="eyebrow">{copy.motto || agency.motto}</p>
+      {title(page)}
+      <h2>{copy.gateway || agency.gateway}</h2>
+      <p className="lead multiline">{copy.about || agency.about}</p>
+      <section className="detail">
+        <h2>{l('Pourquoi voyager avec nous','Why travel with us')}</h2>
+        <ul className="agency-cards">{travelBenefits.map(benefit=>{
+          const [name,description] = benefit[lang];
+          return <li key={name}><h3>{name}</h3><p>{description}</p></li>;
+        })}</ul>
+      </section>
+      <section className="detail"><h2>{l('Notre vision','Our Vision')}</h2><p className="lead multiline">{copy.vision || agency.vision}</p></section>
+      <div className="actions">
+        <Link className="button solid" href={href(lang,'services')}>{label(lang,'services')}</Link>
+        <Link className="button quiet" href={href(lang,'contact')}>{l('Contactez-nous','Contact us')}</Link>
+      </div>
+    </article>;
+  } else if (page === 'services') {
+    body = <section className="section">{title(page)}<ServiceCards lang={lang}/></section>;
   } else if (page === 'private' || page === 'contact') {
-    const contacts = [
-      ['Instagram',safeUrl(settings.instagram)],['WhatsApp',safeUrl(settings.whatsapp)],
-      [settings.email,settings.email ? 'mailto:'+settings.email : undefined],
-      [settings.phone,settings.phone ? 'tel:'+settings.phone : undefined]
-    ];
-    body = <section className="section split form-page"><div>{partnership ? <h1>{partnerLink.label}</h1> : title(page)}<p className="lead">{partnership ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.') : page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.') : copy.contact || l('Une question sur une sortie ou un voyage au Burundi ? Écrivez-nous.','Have a question about an outing or travel in Burundi? Get in touch.')}</p>
-      {page==='contact' && <><div className="contact-links">{contacts.map(([name,url])=>url && <a className="text-link" key={url} href={url}>{name} ↗</a>)}</div>{settings.business && <p className="multiline">{settings.business}</p>}</>}</div><SubmissionForm key={lang+'/'+(region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind={page} partner={partnership} interest={region?.name[lang]}/></section>;
+    body = <section className="section split form-page"><div>{partnership ? <h1>{partnerLink.label}</h1> : title(page)}<p className="lead">{partnership ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.') : page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.') : copy.contact || l('Parlez-nous du service ou du voyage qui vous intéresse.','Tell us about the service or trip you’re interested in.')}</p>
+      {page==='contact' && <>
+        <address className="agency-address">
+          <strong>{settings.name}</strong>
+          {settings.business && <p className="multiline">{settings.business}</p>}
+          <div className="contact-links">{[...officeLinks,...socialLinks].map(([name,url])=><a className="text-link" key={name} href={url}>{name} ↗</a>)}</div>
+        </address>
+        <iframe className="contact-map" title={l('Carte du bureau Eden Global Travels','Map of the Eden Global Travels office')}
+          src="https://www.google.com/maps?q=-3.3873583%2C29.3600814&amp;z=17&amp;output=embed"
+          loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
+      </>}</div><SubmissionForm key={lang+'/'+(service?.id ?? region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind={page} partner={partnership} interest={region?.name[lang]} subject={service?.[lang][0]}/></section>;
   } else {
-    body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || (page==='about' ? l('Eden organise des sorties et des voyages privés au Burundi. Contactez l’équipe pour préparer une sortie avec votre groupe.','Eden organizes outings and private trips in Burundi. Get in touch to plan a day out with your group.') : l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.'))}</p>
+    body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.')}</p>
     <Link className="text-link" href={href(lang,'contact')}>{label(lang,'contact')} ↗</Link></section>;
   }
 
@@ -234,8 +290,35 @@ export default async function PublicPage({params,searchParams}:Props) {
       </details>
     </div></header>
     <main id="main">{body}</main>
-    <footer className="footer"><div><BrandLogo lang={lang} agencyName={settings.name}/><p>{l('Sorties et voyages privés au Burundi.','Outings and private trips in Burundi.')}</p></div>
-      <nav aria-label={l('Pied de page','Footer')}>{(['contact','terms','privacy'] as const).map(item=><Link key={item} href={href(lang,item)}>{label(lang,item)}</Link>)}{safeUrl(settings.instagram) && <a href={safeUrl(settings.instagram)}>Instagram ↗</a>}</nav>
+    <footer className="footer">
+      <div className="footer-inner">
+        <div className="footer-main">
+          <div className="footer-brand">
+            <div className="footer-identity">
+              <BrandLogo lang={lang} agencyName={settings.name}/>
+              <strong>{settings.name}</strong>
+            </div>
+            <p>{copy.signature || agency.signature}</p>
+          </div>
+          <div>
+            <h2 className="footer-heading">{l('Contactez-nous','Contact us')}</h2>
+            <address className="agency-address footer-contact">
+              {settings.business && <span className="multiline">{settings.business}</span>}
+              {officeLinks.map(([name,url])=><a key={url} href={url}>{name}</a>)}
+            </address>
+          </div>
+          <nav className="footer-navigation" aria-labelledby="footer-navigation-title">
+            <h2 className="footer-heading" id="footer-navigation-title">{l('Liens utiles','Useful links')}</h2>
+            <ul>
+              {(['services','contact','terms','privacy'] as const).map(item=><li key={item}><Link href={href(lang,item)}>{label(lang,item)}</Link></li>)}
+            </ul>
+          </nav>
+        </div>
+        {socialLinks.length>0 && <nav className="footer-social" aria-labelledby="footer-social-title">
+          <h2 className="footer-heading" id="footer-social-title">{l('Suivez Eden','Follow Eden')}</h2>
+          <ul>{socialLinks.map(([name,url])=><li key={name}><a href={url}>{name} <span aria-hidden="true">↗</span></a></li>)}</ul>
+        </nav>}
+      </div>
     </footer>
   </>;
 }

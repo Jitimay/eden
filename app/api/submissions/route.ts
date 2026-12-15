@@ -9,7 +9,7 @@ const message = text(3000).min(5);
 const schema = z.discriminatedUnion('kind',[
   z.object({kind:z.literal('reservation'),key:z.uuid(),departure:z.uuid(),guests:z.coerce.number().int().min(1).max(50),name,contact,locale:z.enum(['fr','en'])}),
   z.object({kind:z.literal('private'),name,contact,dates:text(160).min(2),guests:z.coerce.number().int().min(1).max(1000),interest:text(200).min(2),transport:text(160).min(2),group:z.enum(['family','company','partner','other']),message:text(3000),locale:z.enum(['fr','en'])}),
-  z.object({kind:z.literal('contact'),name,contact,message,locale:z.enum(['fr','en'])})
+  z.object({kind:z.literal('contact'),name,contact,message,subject:text(120).optional(),locale:z.enum(['fr','en'])})
 ]);
 export async function POST(request:Request) {
   const origin = request.headers.get('origin');

@@ -1,4 +1,5 @@
 'use server';
+import { socialPlatforms } from '../../lib/agency';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -60,11 +61,15 @@ export async function saveContent(table:ContentTable, existing:string|null, form
     if (table === 'settings') {
       const email = field(form,'email');
       const phone = field(form,'phone');
-      const instagram = field(form,'instagram'), whatsapp = field(form,'whatsapp');
+      const alternatePhone = field(form,'alternate_phone');
+      const socialLinks = Object.fromEntries(Object.keys(socialPlatforms).map(platform=>{
+        const url = field(form,platform);
+        if (url && new URL(url).protocol!=='https:') throw new Error('https URL');
+        return [platform,url || null];
+      }));
       if (email) z.email().parse(email);
-      if (phone) z.string().regex(/^\+?[\d ()-]{7,25}$/).parse(phone);
-      for (const url of [instagram,whatsapp]) if (url && !url.startsWith('https://')) throw new Error('https URL');
-      values = {id:1,name:z.string().min(1).max(150).parse(field(form,'name')),email:email||null,phone:phone||null,instagram:instagram||null,whatsapp:whatsapp||null,business:z.string().max(3000).parse(field(form,'business')),gallery:photoList(field(form,'gallery')),...copy};
+      for (const number of [phone,alternatePhone]) if (number) z.string().regex(/^\+?[\d ()-]{7,25}$/).parse(number);
+      values = {id:1,name:z.string().min(1).max(150).parse(field(form,'name')),email:email||null,phone:phone||null,alternate_phone:alternatePhone||null,...socialLinks,business:z.string().max(3000).parse(field(form,'business')),gallery:photoList(field(form,'gallery')),...copy};
     } else {
       const destination = field(form,'destination');
       values = {slug:slug.parse(existing ?? field(form,'slug')),published:form.has('published'),photos:photoList(field(form,'photos')),...copy,

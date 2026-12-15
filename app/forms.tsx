@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { date, price, t, type Departure, type Locale } from '../lib/content';
 
-export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;partner?:boolean}) {
+export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,subject,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;subject?:string;partner?:boolean}) {
   const key = useRef('');
   const fingerprint = useRef('');
   const busy = useRef(false);
@@ -50,6 +50,7 @@ export function SubmissionForm({lang,kind,departures=[],initialDeparture,interes
     {kind !== 'contact' && <label>{l('Nombre de personnes','Number of guests')}<input type="number" min="1" max={kind === 'private' ? 1000 : 50} defaultValue="1" name="guests" required/></label>}
     <label>{l('Nom complet','Full name')}<input name="name" autoComplete="name" required minLength={2} maxLength={120}/></label>
     <label>{l('E-mail ou téléphone','Email or phone')}<input name="contact" required maxLength={200}/></label>
+    {kind === 'contact' && subject && <label>{l('Service souhaité','Service of interest')}<input name="subject" maxLength={120} defaultValue={subject}/></label>}
     {kind !== 'reservation' && <label>{kind === 'contact' ? l('Message','Message') : l('Informations complémentaires (facultatif)','Additional details (optional)')}<textarea name="message" rows={4} maxLength={3000} minLength={kind === 'contact' ? 5 : undefined} required={kind === 'contact'}/></label>}
     {state.code && <p role="alert" className="error">{notices[state.code] || notices.offline}</p>}
     <button className="button solid" disabled={pending}>{pending ? l('Envoi…','Sending…') : kind === 'reservation' ? l('Envoyer la demande','Request reservation') : l('Envoyer','Send')}</button>

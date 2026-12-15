@@ -1,3 +1,5 @@
+import { agencyContacts, type socialPlatforms } from './agency';
+
 export type Locale = 'fr' | 'en';
 export const locales = ['fr', 'en'] as const;
 export const localeOf = (value: string): Locale => value === 'en' ? 'en' : 'fr';
@@ -6,6 +8,7 @@ export const paths = {
   experiences: ['experiences','experiences'],
   private: ['voyages-prives','private-trips'],
   destinations: ['decouvrir','discover'],
+  services: ['services','services'],
   about: ['a-propos','about'],
   contact: ['contact','contact'],
   terms: ['conditions','booking-terms'],
@@ -17,14 +20,24 @@ export function href(lang: Locale, page: Page = 'home', slug?: string) {
 }
 export type Copy = Record<string, string | undefined>;
 export type Photo = {src: string; fr: string; en: string; demo?: boolean};
-export type Settings = {
-  id: number; name: string; instagram?: string; whatsapp?: string; email?: string; phone?: string; business?: string;
+export type Settings = Partial<Record<keyof typeof socialPlatforms,string>> & {
+  id: number; name: string; email?: string; phone?: string; alternate_phone?: string; business?: string;
   fr: Copy; en: Copy; gallery: Photo[];
 };
 export type Entry = {slug: string; published: boolean; fr: Copy; en: Copy; photos: Photo[]};
 export type Experience = Entry & {category: string; destination?: string; demo: boolean};
 export type Departure = {id: string; experience: string; starts_at: string; price_bif: number; remaining: number; closed: boolean};
-export const defaults: Settings = {id:1,name:'Eden Global Travels',instagram:'https://www.instagram.com/traveledennow/',fr:{},en:{},gallery:[]};
+export const defaults: Settings = {
+  id:1,
+  name:'Eden Global Travels',
+  ...agencyContacts,
+  facebook:'https://www.facebook.com/profile.php?id=61590764172663',
+  instagram:'https://www.instagram.com/traveledennow/',
+  linkedin:'https://www.linkedin.com/in/eden-global-travels-92bab2386/',
+  x:'https://x.com/TravelEdenNow',
+  tiktok:'https://www.tiktok.com/@edenglobaltravels',
+  fr:{},en:{},gallery:[]
+};
 export const fallbackDestinations: Entry[] = [
   {slug:'karera',published:true,photos:[],fr:{title:'Chutes de Karera',intro:'Découvrez les cascades de Karera, dans le sud-est du Burundi.'},en:{title:'Karera Falls',intro:'Discover the Karera waterfalls in southeastern Burundi.'}},
   {slug:'tanganyika',published:true,photos:[],fr:{title:'Lac Tanganyika',intro:'Explorez les rives burundaises du lac Tanganyika.'},en:{title:'Lake Tanganyika',intro:'Explore the Burundian shores of Lake Tanganyika.'}},

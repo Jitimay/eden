@@ -248,7 +248,8 @@ summary {cursor:pointer}
 .contact-office {background:#0b3440;color:white;overflow-wrap:anywhere}
 .contact-office address p {color:#d4e5e9}
 .contact-direct {display:grid;justify-items:start;gap:.5rem;margin-top:1rem}
-.contact-direct a {text-decoration:underline}
+.contact-direct a,.footer-contact a:is([href^="tel:"],[href^="mailto:"]) {text-decoration:none}
+.contact-direct a:hover,.footer-contact a:is([href^="tel:"],[href^="mailto:"]):hover {color:#ffe49b}
 .contact-office a:focus-visible {outline-color:#ffe49b}
 .contact-social {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid #ffffff38}
 .contact-social a {display:inline-flex;align-items:center;gap:.35rem;min-height:40px;border:1px solid #ffffff50;border-radius:2rem;padding:.3rem .65rem;font-size:.85rem;text-decoration:none}

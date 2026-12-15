@@ -62,8 +62,8 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
     openGraph:{type:'website',title,description,url,images,locale:lang==='fr'?'fr_BI':'en_GB'},twitter:{card:'summary_large_image',title,description,images}};
 }
 
-function ServiceList({lang}:{lang:Locale}) {
-  return <ul className="service-list">{services.map(service=>{
+function ServiceList({lang,items=services}:{lang:Locale;items?:typeof services}) {
+  return <ul className="service-list">{items.map(service=>{
     const [name,description] = service[lang];
     return <li key={service.id}>
       <Link className="service-row" href={href(lang,'contact')+'?service='+service.id}>
@@ -187,7 +187,13 @@ export default async function PublicPage({params,searchParams}:Props) {
         <h2>{copy.gateway || agency.gateway}</h2><p>{copy.about || agency.about}</p>
         <Link className="text-link" href={href(lang,'about')}>{label(lang,'about')} ↗</Link>
       </section>
-      <section className="section"><h2>{label(lang,'services')}</h2><ServiceList lang={lang}/></section>
+      <section className="section">
+        <h2>{label(lang,'services')}</h2>
+        <ServiceList lang={lang} items={services.slice(0,2)}/>
+        <div className="actions"><Link className="button quiet" href={href(lang,'services')}>
+          {l('Voir plus','See more')}<span className="sr-only"> {l('de services','services')}</span><span aria-hidden="true">↗</span>
+        </Link></div>
+      </section>
       {karera && <section className="section split">
         <div><p className="eyebrow">{l('Campagne passée','Past campaign')}</p><h2>{karera[lang].title}</h2></div>
         <div><p>{karera[lang].intro}</p><Link className="text-link" href={href(lang,'experiences',karera.slug)}>{l('Voir la campagne','View campaign')} ↗</Link></div>

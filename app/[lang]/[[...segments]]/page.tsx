@@ -272,18 +272,51 @@ export default async function PublicPage({params,searchParams}:Props) {
     </article>;
   } else if (page === 'services') {
     body = <section className="section">{title(page)}<ServiceList lang={lang}/></section>;
-  } else if (page === 'private' || page === 'contact') {
-    body = <section className="section split form-page"><div>{partnership ? <h1>{partnerLink.label}</h1> : title(page)}<p className="lead">{partnership ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.') : page==='private' ? copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.') : copy.contact || l('Parlez-nous du service ou du voyage qui vous intéresse.','Tell us about the service or trip you’re interested in.')}</p>
-      {page==='contact' && <>
-        <address className="agency-address">
-          <strong>{settings.name}</strong>
-          {settings.business && <p className="multiline">{settings.business}</p>}
-          <div className="contact-links">{[...officeLinks,...socialLinks].map(([name,url])=><a className="text-link" key={name} href={url}>{name} ↗</a>)}</div>
-        </address>
+  } else if (page === 'contact') {
+    body = <div className="section contact-page">
+      <header className="contact-intro">
+        {title(page)}
+        <p className="lead">{copy.contact || l('Parlez-nous du service ou du voyage qui vous intéresse.','Tell us about the service or trip you’re interested in.')}</p>
+      </header>
+      <div className="contact-layout">
+        <section className="contact-message">
+          <h2>{l('Écrivez-nous','Send us a message')}</h2>
+          <SubmissionForm key={lang+'/'+(service?.id ?? page)} lang={lang} kind="contact" subject={service?.[lang][0]}/>
+        </section>
+        <aside className="contact-office">
+          <h2>{l('Notre agence','Our office')}</h2>
+          <address className="agency-address">
+            <strong>{settings.name}</strong>
+            {settings.business && <p className="multiline">{settings.business}</p>}
+            <div className="contact-direct">
+              {officeLinks.filter(([,url])=>url!==officeMapUrl).map(([name,url])=><a key={url} href={url}>{name}</a>)}
+            </div>
+          </address>
+          {socialLinks.length>0 && <nav className="contact-social" aria-label={l('Réseaux sociaux','Social media')}>
+            {socialLinks.map(([name,url])=><a key={name} href={url}>{name} <span aria-hidden="true">↗</span></a>)}
+          </nav>}
+        </aside>
+      </div>
+      <section className="contact-location">
+        <div className="destination-heading">
+          <h2>{l('Nous trouver','Find us')}</h2>
+          <a className="button quiet" href={officeMapUrl}>{l('Ouvrir dans Google Maps','Open in Google Maps')} <span aria-hidden="true">↗</span></a>
+        </div>
         <iframe className="contact-map" title={l('Carte du bureau Eden Global Travels','Map of the Eden Global Travels office')}
           src="https://www.google.com/maps?q=-3.3873583%2C29.3600814&amp;z=17&amp;output=embed"
           loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
-      </>}</div><SubmissionForm key={lang+'/'+(service?.id ?? region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind={page} partner={partnership} interest={region?.name[lang]} subject={service?.[lang][0]}/></section>;
+      </section>
+    </div>;
+  } else if (page === 'private') {
+    body = <section className="section split form-page">
+      <div>
+        {partnership ? <h1>{partnerLink.label}</h1> : title(page)}
+        <p className="lead">{partnership
+          ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.')
+          : copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.')}</p>
+      </div>
+      <SubmissionForm key={lang+'/'+(region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind="private" partner={partnership} interest={region?.name[lang]}/>
+    </section>;
   } else {
     body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.')}</p>
     <Link className="text-link" href={href(lang,'contact')}>{label(lang,'contact')} ↗</Link></section>;

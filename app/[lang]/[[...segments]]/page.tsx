@@ -1,3 +1,6 @@
+import { Gallery } from '../../eden-gallery';
+import { PackageList } from '../../package-list';
+import { packages } from '../../../lib/packages';
 import { siteOrigin } from '../../../lib/site-origin';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,6 +18,7 @@ type Props = {params:Promise<{lang:string;segments?:string[]}>;searchParams:Prom
 const pageNames:Record<Page,[string,string]> = {
   home:['Accueil','Home'],experiences:['Expériences','Experiences'],private:['Voyages privés','Private trips'],
   destinations:['Découvrir le Burundi','Discover Burundi'],about:['À propos','About'],contact:['Contact','Contact'],
+  packages:['Circuits pour deux','Tours for two'],
   services:['Nos services','Our Services'],
   terms:['Conditions de réservation','Booking terms'],privacy:['Confidentialité','Privacy']
 };
@@ -33,7 +37,7 @@ const destinationPhoto = (slug?:string) => slug==='karera' ? waterfall : slug===
 
 function BrandLogo({lang,agencyName,header=false}:{lang:Locale;agencyName:string;header?:boolean}) {
   return <Link href={href(lang)} className="brand-logo" aria-label={agencyName+' · '+label(lang,'home')}>
-    <Image src="/eden-logo.jpg" alt="Eden Global Travels" width={500} height={500} loading={header ? 'eager' : undefined} unoptimized/>
+    <Image src="/eden-logo.png" alt="Eden Global Travels" width={2748} height={1625} loading={header ? 'eager' : undefined} unoptimized/>
   </Link>;
 }
 
@@ -143,8 +147,9 @@ export default async function PublicPage({params,searchParams}:Props) {
   });
   const navLink = (item:Page) => ({href:href(lang,item),label:label(lang,item),current:page===item});
   const region = page==='private' ? regions.find(item=>item.id===query.region) : undefined;
+  const tour = page==='private' ? packages.find(item=>item.id===query.package) : undefined;
   const groups = [
-    {label:l('Explorer','Explore'),links:[navLink('experiences'),navLink('destinations'),{href:href(lang)+'#world-regions',label:l('Voyages dans le monde','Worldwide travel'),current:false}]},
+    {label:l('Explorer','Explore'),links:[navLink('experiences'),navLink('packages'),navLink('destinations'),{href:href(lang)+'#world-regions',label:l('Voyages dans le monde','Worldwide travel'),current:false}]},
     {label:l('Notre agence','Our agency'),links:[navLink('about'),navLink('services'),navLink('contact')]}
   ];
   const privateTrip = {...navLink('private'),current:page==='private' && query.group!=='partner'};
@@ -160,6 +165,7 @@ export default async function PublicPage({params,searchParams}:Props) {
   const retained = new URLSearchParams();
   for (const key of ['departure','type']) if (typeof query[key] === 'string') retained.set(key,query[key]);
   if (partnership) retained.set('group','partner');
+  if (tour) retained.set('package',tour.id);
   if (region) retained.set('region',region.id);
   if (service) retained.set('service',service.id);
   const languageHref = retained.size ? linkLanguage+'?'+retained : linkLanguage;
@@ -182,10 +188,11 @@ export default async function PublicPage({params,searchParams}:Props) {
         {heroPhoto.demo && <small className="hero-credit">{l('Photo d’illustration','Illustrative photo')}</small>}
       </section>
       <section className="section split"><div><p className="eyebrow">{l('Le calendrier','The calendar')}</p><h2>{l('Prochain départ','Next departure')}</h2></div>{next ? <TripCard {...next} lang={lang}/> : <Empty lang={lang}/>}</section>
-      <section className="section intro">
+      <section className="section split eden-intro"><div>
         <p className="eyebrow">{copy.motto || agency.motto}</p>
         <h2>{copy.gateway || agency.gateway}</h2><p>{copy.about || agency.about}</p>
-        <Link className="text-link" href={href(lang,'about')}>{label(lang,'about')} ↗</Link>
+        <Link className="text-link" href={href(lang,'about')}>{label(lang,'about')} ↗</Link></div>
+        <Gallery lang={lang} items={['office']}/>
       </section>
       <section className="section">
         <h2>{label(lang,'services')}</h2>
@@ -194,6 +201,7 @@ export default async function PublicPage({params,searchParams}:Props) {
           {l('Voir plus','See more')}<span className="sr-only"> {l('de services','services')}</span><span aria-hidden="true">↗</span>
         </Link></div>
       </section>
+      <PackageList lang={lang} featured/>
       {karera && <section className="section split">
         <div><p className="eyebrow">{l('Campagne passée','Past campaign')}</p><h2>{karera[lang].title}</h2></div>
         <div><p>{karera[lang].intro}</p><Link className="text-link" href={href(lang,'experiences',karera.slug)}>{l('Voir la campagne','View campaign')} ↗</Link></div>
@@ -204,6 +212,12 @@ export default async function PublicPage({params,searchParams}:Props) {
           <Link className="text-link" href={href(lang,'destinations')}>{l('Toutes les destinations','All destinations')} ↗</Link>
         </div>
         <DestinationCards items={destinations.slice(0,6)} lang={lang}/>
+      </section>
+      <section className="section">
+        <p className="eyebrow">{l('Vie de l’agence','Agency events')}</p>
+        <h2>{l('Eden en action','Eden in Action')}</h2>
+        <Gallery lang={lang} items={['press','athletes','volleyball']}/>
+        <div className="actions"><Link className="text-link" href={href(lang,'about')+'#events'}>{l('Les événements en images','Explore our events')} →</Link></div>
       </section>
       <WorldRegions lang={lang}/>
       {settings.gallery.length>0 && <section className="section"><h2>{l('Sorties passées','Past outings')}</h2><div className="cards">{settings.gallery.map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>)}</div></section>}
@@ -235,12 +249,19 @@ export default async function PublicPage({params,searchParams}:Props) {
           {open.length>0 && <a className="button solid" href="#reserve">{book}</a>}</> : <Empty lang={lang}/>}
         </div>
       </div>
+      {slug==='adventure-brunch-karera' && <section className="detail">
+        <h2>{l('Les coulisses de la campagne','Behind the campaign')}</h2>
+        <p>{l('Rencontre avec la presse et séance de signature autour d’Adventure Brunch Karera.','A press event and signing for Adventure Brunch Karera.')}</p>
+        <Gallery lang={lang} items={['press','signing']}/>
+      </section>}
       {dates.length>0 && <section className="detail"><h2>{l('Départs','Departures')}</h2><ul>{dates.map(d=><li key={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)} · {status(d,lang)}</li>)}</ul></section>}
       {trip.photos.length>1 && <div className="cards">{trip.photos.slice(1).map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>)}</div>}
       {details.map(([key,fr,en])=>content[key] || (key==='pickup' && safeUrl(content.map)) ? <section className="detail" key={key}><h2>{l(fr,en)}</h2><p className="multiline">{content[key]}</p>{key==='pickup' && safeUrl(content.map) && <a className="text-link" href={safeUrl(content.map)}>{l('Voir la carte','View map')} ↗</a>}</section> : null)}
       {open.length>0 && <section className="detail" id="reserve"><h2>{book}</h2><p>{l('L’équipe confirme les places et communique les modalités de paiement.','Our team confirms places and provides payment instructions.')}</p><Link href={href(lang,'terms')}>{label(lang,'terms')} ↗</Link><SubmissionForm lang={lang} kind="reservation" departures={open} initialDeparture={open.find(d=>d.id===chosen?.id)?.id}/></section>}
       {open.length>0 && <a className="mobile-book button solid" href="#reserve">{book} ↗</a>}
     </article>;
+  } else if (page === 'packages') {
+    body = <PackageList lang={lang}/>;
   } else if (page === 'destinations') {
     const destination = destinations.find(item=>item.slug===slug);
     if (slug && !destination) notFound();
@@ -256,7 +277,16 @@ export default async function PublicPage({params,searchParams}:Props) {
       <p className="eyebrow">{copy.motto || agency.motto}</p>
       {title(page)}
       <h2>{copy.gateway || agency.gateway}</h2>
-      <p className="lead multiline">{copy.about || agency.about}</p>
+      <div className="split eden-intro"><p className="lead multiline">{copy.about || agency.about}</p>
+        <Gallery lang={lang} items={['team']}/>
+      </div>
+      <section className="detail" id="events">
+        <h2>{l('Eden en action','Eden in Action')}</h2>
+        <p className="eyebrow">{l('Tournoi de beach-volley','Beach volleyball tournament')}</p>
+        <Gallery lang={lang} items={['beach','athletes','volleyball']}/>
+        <h3 className="eden-sub">{l('Signature et remise de distinction','Signing and award presentation')}</h3>
+        <Gallery lang={lang} items={['signing','award']}/>
+      </section>
       <section className="detail">
         <h2>{l('Pourquoi voyager avec nous','Why travel with us')}</h2>
         <ul className="agency-cards">{travelBenefits.map(benefit=>{
@@ -315,7 +345,7 @@ export default async function PublicPage({params,searchParams}:Props) {
           ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.')
           : copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.')}</p>
       </div>
-      <SubmissionForm key={lang+'/'+(region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind="private" partner={partnership} interest={region?.name[lang]}/>
+      <SubmissionForm key={lang+'/'+(tour?.id ?? region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind="private" partner={partnership} interest={tour?.name ?? region?.name[lang]} initialGuests={tour ? 2 : 1}/>
     </section>;
   } else {
     body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.')}</p>
@@ -353,7 +383,7 @@ export default async function PublicPage({params,searchParams}:Props) {
           <nav className="footer-navigation" aria-labelledby="footer-navigation-title">
             <h2 className="footer-heading" id="footer-navigation-title">{l('Liens utiles','Useful links')}</h2>
             <ul>
-              {(['services','contact','terms','privacy'] as const).map(item=><li key={item}><Link href={href(lang,item)}>{label(lang,item)}</Link></li>)}
+              {(['services','packages','contact','terms','privacy'] as const).map(item=><li key={item}><Link href={href(lang,item)}>{label(lang,item)}</Link></li>)}
             </ul>
           </nav>
         </div>

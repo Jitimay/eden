@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { date, price, t, type Departure, type Locale } from '../lib/content';
 
-export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,subject,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;subject?:string;partner?:boolean}) {
+export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,subject,initialGuests=1,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;initialGuests?:number;subject?:string;partner?:boolean}) {
   const key = useRef('');
   const fingerprint = useRef('');
   const busy = useRef(false);
@@ -47,7 +47,7 @@ export function SubmissionForm({lang,kind,departures=[],initialDeparture,interes
       <label>{l('Expérience souhaitée','Experience of interest')}<input name="interest" defaultValue={interest} required maxLength={200}/></label>
       <label>{l('Besoins de transport','Transport needs')}<input name="transport" required maxLength={160}/></label>
     </>}
-    {kind !== 'contact' && <label>{l('Nombre de personnes','Number of guests')}<input type="number" min="1" max={kind === 'private' ? 1000 : 50} defaultValue="1" name="guests" required/></label>}
+    {kind !== 'contact' && <label>{l('Nombre de personnes','Number of guests')}<input type="number" min="1" max={kind === 'private' ? 1000 : 50} defaultValue={initialGuests} name="guests" required/></label>}
     <label>{l('Nom complet','Full name')}<input name="name" autoComplete="name" required minLength={2} maxLength={120}/></label>
     <label>{l('E-mail ou téléphone','Email or phone')}<input name="contact" required maxLength={200}/></label>
     {kind === 'contact' && subject && <label>{l('Service souhaité','Service of interest')}<input name="subject" maxLength={120} defaultValue={subject}/></label>}

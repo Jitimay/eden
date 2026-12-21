@@ -26,9 +26,8 @@ li {margin:.35rem 0}
 .skip:focus {top:.5rem}
 .header {border-bottom:1px solid var(--line);background:var(--paper);position:relative;z-index:3}
 .header-inner {width:min(100% - 4rem,1420px);min-height:88px;margin:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.6rem}
-.brand-logo {position:relative;display:block;justify-self:start;width:5rem;aspect-ratio:1;overflow:hidden;border-radius:.55rem;background:white;box-shadow:inset 0 0 0 1px var(--line)}
-.brand-logo img {position:absolute;width:177.3%;max-width:none;height:auto;left:-38.65%;top:-44.7%}
-.header-home .brand-logo,.footer .brand-logo {width:5.75rem}
+.brand-logo {display:block;justify-self:start;width:8.5rem;padding:.35rem .5rem}
+.brand-logo img {display:block;width:100%;height:auto}
 .desktop-nav,.header-actions {display:flex;gap:clamp(1.3rem,3.4vw,3.4rem);align-items:center}
 .desktop-nav a,.header-actions a,.header-trigger {font-size:.94rem;font-weight:650;text-decoration:none;white-space:nowrap}
 .header-actions {justify-self:end}
@@ -116,7 +115,7 @@ figcaption {position:absolute;right:.75rem;bottom:.65rem;background:var(--paper)
 .footer-inner {width:min(100% - 4rem,1220px);margin-inline:auto;padding:3.25rem 0 1.5rem}
 .footer-main {display:grid;grid-template-columns:1.2fr 1.1fr .8fr;gap:clamp(1.5rem,5vw,5rem);align-items:start}
 .footer-identity {display:flex;align-items:center;gap:1rem}
-.footer .brand-logo {width:4rem;flex:none}
+.footer .brand-logo {width:7rem;flex:none}
 .footer-identity strong {font-family:var(--display);font-size:clamp(1.3rem,2vw,1.75rem);line-height:1.12}
 .footer-brand p {margin:.9rem 0 0;max-width:30ch;color:#d4e5e9}
 .footer-heading {font:inherit;font-weight:700;margin:0 0 .7rem}
@@ -158,7 +157,7 @@ summary {cursor:pointer}
 @media (max-width:700px) {
   .header-inner,.section {width:calc(100% - 2rem)}
   .header-inner,.header-home .header-inner {min-height:68px;gap:.85rem}
-  .header .brand-logo {width:3.85rem}
+  .header .brand-logo {width:clamp(5.5rem,28vw,7rem)}
   .hero {min-height:max(37rem, 92svh)}
   .hero-copy {width:calc(100% - 2rem);padding:7rem 0 4rem}
   .hero h1 {font-size:clamp(3.25rem,12vw,5rem)}
@@ -260,4 +259,33 @@ summary {cursor:pointer}
 .contact-location .contact-map {height:clamp(15rem,31vw,23rem);border-radius:1rem}
 @media (max-width:760px) {
   .contact-layout {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Eden photography and tour brochures */
+.eden-intro {align-items:center}
+.eden-grid,.eden-packages {display:grid;gap:clamp(1rem,2vw,2rem);grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1.5rem}
+.eden-grid.count-1 {grid-template-columns:1fr;margin:0}
+.eden-grid.count-2 {grid-template-columns:1fr 1fr}
+.eden-grid button {position:relative;aspect-ratio:3/2;cursor:zoom-in;overflow:hidden;border-radius:1rem}
+.eden-grid img {object-fit:cover}
+.eden-grid button span {position:absolute;right:.75rem;bottom:.75rem;color:white;background:#102e37cc;border-radius:50%;width:2rem;line-height:2rem}
+.eden-sub {margin-top:2.5rem}
+.eden-view {margin:auto;background:#102e37;color:white;width:100vw;max-width:100vw;max-height:100dvh}
+.eden-view::backdrop {background:#102e37}
+.eden-full {position:relative;height:78dvh}
+.eden-full img {object-fit:contain}
+.eden-controls {display:flex;align-items:center;justify-content:center;gap:1vw;padding:.5rem}
+.eden-controls button {font-size:1.5rem;cursor:pointer;min-width:44px;min-height:44px}
+.eden-packages article {display:flex;flex-direction:column;align-items:start}
+.eden-packages article > a {width:100%;aspect-ratio:1200/1698}
+.eden-packages img {width:100%;height:auto;border-radius:.85rem}
+.eden-packages h3 {margin:1.1rem 0 .4rem;font:2rem var(--display)}
+.eden-packages strong,.eden-packages summary {color:var(--brand-deep)}
+.eden-packages summary {cursor:pointer}
+.eden-packages details {margin-top:auto}
+@media(max-width:950px){.eden-packages {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .eden-packages,.eden-grid,.eden-grid.count-2 {grid-template-columns:1fr}
+  .eden-packages {gap:3rem}
+  .eden-grid.count-3 button:last-child {aspect-ratio:2/3}
 }

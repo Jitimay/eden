@@ -5,6 +5,7 @@ export const locales = ['fr', 'en'] as const;
 export const localeOf = (value: string): Locale => value === 'en' ? 'en' : 'fr';
 export const t = (lang: Locale, fr: string, en: string) => lang === 'fr' ? fr : en;
 export const paths = {
+  packages: ['circuits','packages'],
   experiences: ['experiences','experiences'],
   private: ['voyages-prives','private-trips'],
   destinations: ['decouvrir','discover'],

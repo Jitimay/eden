@@ -97,6 +97,25 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await check('/admin','Staff dashboard');
       await expect(page.getByText('Demo Organizer')).toBeVisible();
       await expect(page.getByText('Contact Démo')).toBeVisible();
+      await check('/fr/circuits','Circuits pour deux');
+      await expect(page.locator('.eden-packages article')).toHaveCount(8);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
+      await page.locator('#kibira .button').click();
+      await expect(page.locator('input[name=interest]')).toHaveValue('Kibira');
+      await expect(page.locator('input[name=guests]')).toHaveValue('2');
+      await page.getByRole('link',{name:'English',exact:true}).click();
+      await expect(page.getByLabel('Experience of interest')).toHaveValue('Kibira');
+      await check('/en/about','About');
+      await page.locator('#events button').first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.getByRole('button',{name:'Next',exact:true}).click();
+      await expect(page.getByRole('dialog')).toContainText('Players');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.setViewportSize({width:1366,height:900});
+      await check('/en/packages','Tours for two');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
+      await check('/en/experiences/adventure-brunch-karera','Behind the campaign');
     } catch (error) {
       console.error(logs);
       throw error;

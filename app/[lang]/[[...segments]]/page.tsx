@@ -97,13 +97,16 @@ function DestinationCards({items,lang}:{items:Entry[];lang:Locale}) {
   if (!items.length) return <p>{t(lang,'Aucune destination publiée pour le moment.','No destinations are published yet.')}</p>;
   return <div className="destination-grid">{items.map(item=>{
     const photo = item.photos[0] || destinationPhoto(item.slug);
+    // Only replace bundled illustrations. Keep agency uploads ahead of brochure details.
+    const landmark = photo?.demo && (item.slug==='gitega' || item.slug==='rusizi') ? item.slug : undefined;
     const src = safeUrl(photo?.src);
     return <Link className="destination-tile" key={item.slug} href={href(lang,'destinations',item.slug)}>
-      {src && <Image src={src} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw" unoptimized={!src.startsWith('/')}/>}
+      {landmark ? <span className={'landmark '+landmark} aria-hidden="true"/> : src && <Image src={src} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw" unoptimized={!src.startsWith('/')}/>}
       <span className="destination-arrow" aria-hidden="true">↗</span>
       <div className="destination-copy">
         <h3>{item[lang].title}</h3>
-        {photo?.demo && src && <small>{t(lang,'Photo d’illustration','Illustrative photo')}</small>}
+        {landmark && <small>{landmark==='gitega' ? t(lang,'Musée national','National Museum') : t(lang,'Entrée du parc','Park entrance')}</small>}
+        {!landmark && photo?.demo && src && <small>{t(lang,'Photo d’illustration','Illustrative photo')}</small>}
       </div>
     </Link>;
   })}</div>;
@@ -148,6 +151,10 @@ export default async function PublicPage({params,searchParams}:Props) {
   const navLink = (item:Page) => ({href:href(lang,item),label:label(lang,item),current:page===item});
   const region = page==='private' ? regions.find(item=>item.id===query.region) : undefined;
   const tour = page==='private' ? packages.find(item=>item.id===query.package) : undefined;
+  const featuredDestinations = [...destinations].sort((a,b)=>{
+    const priority = (item:Entry)=>Number(item.slug==='gitega' || item.slug==='rusizi');
+    return priority(b)-priority(a);
+  }).slice(0,6);
   const groups = [
     {label:l('Explorer','Explore'),links:[navLink('experiences'),navLink('packages'),navLink('destinations'),{href:href(lang)+'#world-regions',label:l('Voyages dans le monde','Worldwide travel'),current:false}]},
     {label:l('Notre agence','Our agency'),links:[navLink('about'),navLink('services'),navLink('contact')]}
@@ -211,7 +218,7 @@ export default async function PublicPage({params,searchParams}:Props) {
           <h2>{label(lang,'destinations')}</h2>
           <Link className="text-link" href={href(lang,'destinations')}>{l('Toutes les destinations','All destinations')} ↗</Link>
         </div>
-        <DestinationCards items={destinations.slice(0,6)} lang={lang}/>
+        <DestinationCards items={featuredDestinations} lang={lang}/>
       </section>
       <section className="section">
         <p className="eyebrow">{l('Vie de l’agence','Agency events')}</p>

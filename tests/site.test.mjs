@@ -45,6 +45,25 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await page.goto(base+url);
       await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
     };
+    const checkTours = async () => {
+      const cards = page.locator('.eden-packages article');
+      const prices = [700,800,700,700,600,600,700,500];
+      await expect(cards).toHaveCount(prices.length);
+      for (const [i,card] of (await cards.all()).entries()) {
+        const id = await card.getAttribute('id');
+        const name = await card.locator('h3').innerText();
+        const poster = card.locator('.tour-art img');
+        await poster.scrollIntoViewIfNeeded();
+        await expect(poster).toBeVisible();
+        await poster.evaluate(img=>img.decode());
+        assert.ok(decodeURIComponent(await poster.getAttribute('src')).includes('/eden/'+id+'.webp'));
+        await expect(card.locator('.tour-price')).toContainText(String(prices[i]));
+        await expect(card.locator('.button')).toHaveAttribute('href',new RegExp('package='+id+'$'));
+        const chat = new URL(await card.locator('.text-link').getAttribute('href'));
+        assert.equal(chat.origin+chat.pathname,'https://wa.me/25766930808');
+        assert.ok(chat.searchParams.get('text').includes(name));
+      }
+    };
     try {
       await check('/','Le Burundi, au grand air.');
       await expect(page.locator('html')).toHaveAttribute('lang','fr');
@@ -98,9 +117,14 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await expect(page.getByText('Demo Organizer')).toBeVisible();
       await expect(page.getByText('Contact Démo')).toBeVisible();
       await check('/fr/circuits','Circuits pour deux');
-      await expect(page.locator('.eden-packages article')).toHaveCount(8);
+      await checkTours();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
-      await page.locator('#kibira .button').click();
+      await page.locator('#kibira summary').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#kibira details p')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#kibira .button')).toBeFocused();
+      await page.keyboard.press('Enter');
       await expect(page.locator('input[name=interest]')).toHaveValue('Kibira');
       await expect(page.locator('input[name=guests]')).toHaveValue('2');
       await page.getByRole('link',{name:'English',exact:true}).click();
@@ -114,6 +138,7 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.setViewportSize({width:1366,height:900});
       await check('/en/packages','Tours for two');
+      await checkTours();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
       await check('/en/experiences/adventure-brunch-karera','Behind the campaign');
     } catch (error) {

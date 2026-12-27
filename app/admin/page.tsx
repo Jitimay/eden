@@ -2,6 +2,7 @@ import { agencyCopy, socialPlatforms } from '../../lib/agency';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { staffDatabase } from '../../lib/db';
+import { resolveDestinationPhotos } from '../../lib/destination-photos';
 import { date, locales, type Entry, type Experience, type Settings } from '../../lib/content';
 import { localizedFields, type ContentTable } from '../../lib/admin-fields';
 import { changeReservation, saveContent, saveDeparture, signIn, signOut } from './actions';
@@ -72,7 +73,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<{notice
   ]);
   if ([config,dest,exp,trips,res,inq].some(result=>result.error)) throw new Error('Could not load the staff dashboard');
   const settings = config.data as Settings;
-  const destinations = dest.data as Entry[], experiences = exp.data as Experience[], departures = trips.data as AdminDeparture[];
+  const destinations = (dest.data as Entry[]).map(item=>({...item,photos:resolveDestinationPhotos(item.slug,item.photos)})), experiences = exp.data as Experience[], departures = trips.data as AdminDeparture[];
   const reservations = res.data as Booking[], inquiries = inq.data as Inquiry[];
   const missing = locales.flatMap(lang=>(['terms','privacy'] as const).filter(key=>!settings[lang][key]?.trim()).map(key=>localizedFields.settings[key]+' ('+lang.toUpperCase()+')'));
   return <main className="section admin">

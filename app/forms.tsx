@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
 import { date, price, t, type Departure, type Locale } from '../lib/content';
+import { useBookingSelection } from './booking-selection';
 
 export function SubmissionForm({lang,kind,departures=[],initialDeparture,interest,subject,initialGuests=1,partner=false}:{lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];initialDeparture?:string;interest?:string;initialGuests?:number;subject?:string;partner?:boolean}) {
   const key = useRef('');
@@ -9,6 +10,8 @@ export function SubmissionForm({lang,kind,departures=[],initialDeparture,interes
   const [state,setState] = useState<{reference?:string;status?:string;saved?:boolean;code?:string}>({});
   const [pending,setPending] = useState(false);
   const l = (fr:string,en:string) => t(lang,fr,en);
+  const booking = useBookingSelection();
+  const selectedDeparture = booking && departures.some(d=>d.id===booking.selected) ? booking.selected : undefined;
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
@@ -39,8 +42,8 @@ export function SubmissionForm({lang,kind,departures=[],initialDeparture,interes
     const statuses:Record<string,string> = {requested:l('Demande de réservation reçue','Reservation requested'),confirmed:l('Réservation confirmée','Reservation confirmed'),declined:l('Réservation refusée','Reservation declined'),cancelled:l('Réservation annulée','Reservation cancelled')};
     return <div className="notice" role="status"><strong>{state.reference ? statuses[state.status ?? 'requested'] : l('Message reçu','Message received')}</strong>{state.reference && <p>{l('Référence','Reference')} <span className="reference">{state.reference}</span></p>}{state.status === 'requested' && <p>{l('Notre équipe vous contactera après examen de votre demande.','Our team will contact you after reviewing your request.')}</p>}</div>;
   }
-  return <form className="form" onSubmit={submit}>
-    {kind === 'reservation' && <div className="form-field"><label htmlFor="booking-departure">{l('Départ','Departure')}</label><select id="booking-departure" name="departure" defaultValue={initialDeparture} required>{departures.map(d=><option key={d.id} value={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)}</option>)}</select></div>}
+  return <form className="form" method="post" onSubmit={submit}>
+    {kind === 'reservation' && <div className="form-field"><label htmlFor="booking-departure">{l('Départ','Departure')}</label><select id="booking-departure" name="departure" {...(booking ? {value:selectedDeparture ?? initialDeparture ?? departures[0]?.id ?? ''} : {defaultValue:initialDeparture})} onChange={event=>booking?.setSelected(event.target.value)} required>{departures.map(d=><option key={d.id} value={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)}</option>)}</select></div>}
     {kind === 'private' && <>
       <label>{l('Type de groupe','Group type')}<select name="group" defaultValue={partner ? 'partner' : 'family'}><option value="family">{l('Famille','Family')}</option><option value="company">{l('Entreprise','Company')}</option><option value="partner">{l('Partenaire de voyage','Travel partner')}</option><option value="other">{l('Autre groupe','Other group')}</option></select></label>
       <label>{l('Dates souhaitées','Preferred dates')}<input name="dates" required maxLength={160}/></label>

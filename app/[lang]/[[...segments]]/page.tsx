@@ -1,4 +1,5 @@
 import { Gallery } from '../../eden-gallery';
+import { BookingSelection, BookingSummary, DepartureList } from '../../booking-selection';
 import { PackageList } from '../../package-list';
 import { packages } from '../../../lib/packages';
 import { siteOrigin } from '../../../lib/site-origin';
@@ -8,9 +9,11 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { agencyCopy, services, socialPlatforms, travelBenefits } from '../../../lib/agency';
 import { catalog } from '../../../lib/db';
+import { burundiPhoto, burundiPhotos } from '../../../lib/destination-photos';
 import { date, href, localeOf, paths, price, safeUrl, status, t, type Departure, type Entry, type Experience, type Locale, type Page, type Photo } from '../../../lib/content';
 import { SubmissionForm } from '../../forms';
 import { DesktopNavigation } from '../../header-navigation';
+import { MobileNavigation } from '../../mobile-navigation';
 import { regions, WorldRegions } from '../../world-regions';
 
 export const dynamic = 'force-dynamic';
@@ -32,8 +35,8 @@ const label = (lang:Locale,page:Page) => t(lang,...pageNames[page]);
 const officeMapUrl = 'https://maps.app.goo.gl/ywBSf56wWcktF15EA';
 const stock: Photo = {src:'/landscape.jpg',fr:'Lac entre des montagnes boisées',en:'Lake between forested mountains',demo:true};
 
-const waterfall: Photo = {src:'/waterfall.jpg',fr:'Cascade entre des rochers',en:'Waterfall between rocks',demo:true};
-const destinationPhoto = (slug?:string) => slug==='karera' ? waterfall : slug==='tanganyika' ? stock : undefined;
+const waterfall: Photo = {src:'/destinations/karera.webp',fr:'Chutes de Karera au Burundi',en:'Karera Falls in Burundi'};
+const destinationPhoto = (slug?:string) => burundiPhoto(slug);
 
 function BrandLogo({lang,agencyName,header=false}:{lang:Locale;agencyName:string;header?:boolean}) {
   return <Link href={href(lang)} className="brand-logo" aria-label={agencyName+' · '+label(lang,'home')}>
@@ -59,7 +62,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
   const title = entry?.[lang].title || (page === 'home' ? data.settings.name : label(lang,page)+' | '+data.settings.name);
   const description = entry?.[lang].intro || t(lang,'Agence de voyage à Bujumbura. Billetterie, circuits, assistance visa, hôtels et voyages sur mesure.','Travel agency in Bujumbura offering flights, tours, visa assistance, hotels, and tailor-made travel.');
   const url = href(lang,page,slug);
-  const images = [safeUrl(entry?.photos[0]?.src) || (page==='home' ? safeUrl(data.settings.gallery[0]?.src) : undefined) || (page==='home' ? '/waterfall.jpg' : '/landscape.jpg')];
+  const images = [safeUrl(entry?.photos[0]?.src) || (page==='home' ? safeUrl(data.settings.gallery[0]?.src) : undefined) || (page==='home' ? waterfall.src : '/landscape.jpg')];
   return {metadataBase:new URL(siteOrigin()),title,description,
     alternates:{canonical:url,languages:{fr:href('fr',page,slug),en:href('en',page,slug)}},
     robots:entry && 'demo' in entry && entry.demo ? {index:false,follow:false} : undefined,
@@ -83,30 +86,27 @@ function Empty({lang}:{lang:Locale}) {
   return <div className="empty"><p>{t(lang,'Aucun départ à venir pour le moment. Envie de partir avec votre groupe ?','There are no upcoming departures right now. Want to go with your own group?')}</p><Link className="text-link" href={href(lang,'private')}>{t(lang,'Planifier un voyage privé','Plan a private trip')} ↗</Link></div>;
 }
 
-function TripCard({trip,d,lang}:{trip:Experience;d:Departure;lang:Locale}) {
+function TripCard({trip,d,lang,eager=false}:{trip:Experience;d:Departure;lang:Locale;eager?:boolean}) {
   const copy = trip[lang];
   return <article className="card">
-    <Picture photo={trip.photos[0] || destinationPhoto(trip.destination) || stock} lang={lang}/>
+    <Picture photo={trip.photos[0] || destinationPhoto(trip.destination) || stock} lang={lang} eager={eager}/>
     <div className="card-body"><p className="eyebrow">{status(d,lang)}</p>
     <h3><Link href={href(lang,'experiences',trip.slug)+'?departure='+d.id}>{copy.title} ↗</Link></h3>
     <p>{date(d.starts_at,lang)}</p><p>{[copy.location,copy.duration,price(d.price_bif,lang)].filter(Boolean).join(' · ')}</p></div>
   </article>;
 }
 
-function DestinationCards({items,lang}:{items:Entry[];lang:Locale}) {
+function DestinationCards({items,lang,eager=false}:{items:Entry[];lang:Locale;eager?:boolean}) {
   if (!items.length) return <p>{t(lang,'Aucune destination publiée pour le moment.','No destinations are published yet.')}</p>;
-  return <div className="destination-grid">{items.map(item=>{
+  return <div className="destination-grid">{items.map((item,i)=>{
     const photo = item.photos[0] || destinationPhoto(item.slug);
-    // Only replace bundled illustrations. Keep agency uploads ahead of brochure details.
-    const landmark = photo?.demo && (item.slug==='gitega' || item.slug==='rusizi') ? item.slug : undefined;
     const src = safeUrl(photo?.src);
     return <Link className="destination-tile" key={item.slug} href={href(lang,'destinations',item.slug)}>
-      {landmark ? <span className={'landmark '+landmark} aria-hidden="true"/> : src && <Image src={src} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw" unoptimized={!src.startsWith('/')}/>}
+      {src && <Image src={src} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw" unoptimized={!src.startsWith('/')} loading={eager && i<3 ? 'eager' : undefined} fetchPriority={eager && i<3 ? 'high' : undefined}/>}
       <span className="destination-arrow" aria-hidden="true">↗</span>
       <div className="destination-copy">
         <h3>{item[lang].title}</h3>
-        {landmark && <small>{landmark==='gitega' ? t(lang,'Musée national','National Museum') : t(lang,'Entrée du parc','Park entrance')}</small>}
-        {!landmark && photo?.demo && src && <small>{t(lang,'Photo d’illustration','Illustrative photo')}</small>}
+        {photo?.demo && src && <small>{t(lang,'Photo d’illustration','Illustrative photo')}</small>}
       </div>
     </Link>;
   })}</div>;
@@ -114,7 +114,7 @@ function DestinationCards({items,lang}:{items:Entry[];lang:Locale}) {
 
 function DestinationPicture({item,lang}:{item:Entry;lang:Locale}) {
   const photo = item.photos[0] || destinationPhoto(item.slug);
-  return photo ? <Picture photo={photo} lang={lang}/> : null;
+  return photo ? <Picture photo={photo} lang={lang} eager/> : null;
 }
 
 const details = [
@@ -183,7 +183,7 @@ export default async function PublicPage({params,searchParams}:Props) {
     const karera = experiences.find(item=>item.slug==='adventure-brunch-karera');
     const heroPhoto = settings.gallery[0] || waterfall;
     body = <>
-      <section className="hero">
+      <section className={heroPhoto.src===waterfall.src ? 'hero hero-karera' : 'hero'}>
         <div className="hero-copy">
           <p className="eyebrow hero-eyebrow">{l('BURUNDI · SORTIES & VOYAGES','BURUNDI · EXPERIENCES & TRIPS')}</p>
           <h1>{copy.hero || l('Le Burundi, au grand air.','Burundi, out in the open.')}</h1>
@@ -236,37 +236,32 @@ export default async function PublicPage({params,searchParams}:Props) {
     body = <section className="section">{title(page)}{categories.length>1 && <nav className="filters" aria-label={l('Type d’expérience','Experience type')}>
       <Link aria-current={!type ? 'page' : undefined} href={href(lang,page)}>{l('Toutes','All')}</Link>
       {categories.map(category=><Link key={category} aria-current={type===category ? 'page' : undefined} href={href(lang,page)+'?type='+encodeURIComponent(category)}>{category==='nature' ? l('Nature','Nature') : category}</Link>)}
-    </nav>}{filtered.length ? <div className="cards">{filtered.map(item=><TripCard key={item.d.id} {...item} lang={lang}/>)}</div> : <Empty lang={lang}/>}</section>;
+    </nav>}{filtered.length ? <div className="cards">{filtered.map((item,i)=><TripCard key={item.d.id} {...item} lang={lang} eager={i<3}/>)}</div> : <Empty lang={lang}/>}</section>;
   } else if (page === 'experiences') {
     const trip = experiences.find(item=>item.slug===slug);
     if (!trip) notFound();
     const content = trip[lang];
     const dates = departures.filter(d=>d.experience===slug);
-    const chosen = dates.find(d=>d.id===query.departure) || dates[0];
     const open = dates.filter(d=>!d.closed && d.remaining>0);
-    body = <article className="section">
+    const chosen = dates.find(d=>d.id===query.departure) || open[0] || dates[0];
+    body = <BookingSelection key={slug+'/'+(chosen?.id ?? '')} initial={chosen?.id}><article className="section">
       <Link className="text-link" href={href(lang,page)}>← {label(lang,page)}</Link>
       <h1>{content.title}</h1><p className="lead">{content.intro}</p>
       <div className="split">
         <Picture photo={trip.photos[0] || destinationPhoto(trip.destination) || stock} lang={lang} eager/>
-        <div className="card-body booking-summary">
-          {chosen ? <><p className="eyebrow">{status(chosen,lang)}</p><h2>{date(chosen.starts_at,lang)}</h2>
-          <p>{price(chosen.price_bif,lang)} {l('par personne','per person')} · {[content.location,content.duration].filter(Boolean).join(' · ')}</p>
-          {content.included && <p className="multiline">{content.included}</p>}
-          {open.length>0 && <a className="button solid" href="#reserve">{book}</a>}</> : <Empty lang={lang}/>}
-        </div>
+        <BookingSummary lang={lang} dates={dates} content={content} book={book} empty={<Empty lang={lang}/>}/>
       </div>
       {slug==='adventure-brunch-karera' && <section className="detail">
         <h2>{l('Les coulisses de la campagne','Behind the campaign')}</h2>
         <p>{l('Rencontre avec la presse et séance de signature autour d’Adventure Brunch Karera.','A press event and signing for Adventure Brunch Karera.')}</p>
         <Gallery lang={lang} items={['press','signing']}/>
       </section>}
-      {dates.length>0 && <section className="detail"><h2>{l('Départs','Departures')}</h2><ul>{dates.map(d=><li key={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)} · {status(d,lang)}</li>)}</ul></section>}
+      {dates.length>0 && <section className="detail"><h2>{l('Départs','Departures')}</h2><DepartureList lang={lang} dates={dates}/></section>}
       {trip.photos.length>1 && <div className="cards">{trip.photos.slice(1).map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>)}</div>}
       {details.map(([key,fr,en])=>content[key] || (key==='pickup' && safeUrl(content.map)) ? <section className="detail" key={key}><h2>{l(fr,en)}</h2><p className="multiline">{content[key]}</p>{key==='pickup' && safeUrl(content.map) && <a className="text-link" href={safeUrl(content.map)}>{l('Voir la carte','View map')} ↗</a>}</section> : null)}
-      {open.length>0 && <section className="detail" id="reserve"><h2>{book}</h2><p>{l('L’équipe confirme les places et communique les modalités de paiement.','Our team confirms places and provides payment instructions.')}</p><Link href={href(lang,'terms')}>{label(lang,'terms')} ↗</Link><SubmissionForm lang={lang} kind="reservation" departures={open} initialDeparture={open.find(d=>d.id===chosen?.id)?.id}/></section>}
+      {open.length>0 && <section className="detail" id="reserve"><h2>{book}</h2><p>{l('L’équipe confirme les places et communique les modalités de paiement.','Our team confirms places and provides payment instructions.')}</p><Link href={href(lang,'terms')}>{label(lang,'terms')} ↗</Link><SubmissionForm key={lang+'/'+(chosen?.id ?? '')} lang={lang} kind="reservation" departures={open} initialDeparture={open.find(d=>d.id===chosen?.id)?.id}/></section>}
       {open.length>0 && <a className="mobile-book button solid" href="#reserve">{book} ↗</a>}
-    </article>;
+    </article></BookingSelection>;
   } else if (page === 'packages') {
     body = <PackageList lang={lang}/>;
   } else if (page === 'destinations') {
@@ -276,16 +271,16 @@ export default async function PublicPage({params,searchParams}:Props) {
     body = <section className="section">{destination ? <>
       <Link className="text-link" href={href(lang,page)}>← {label(lang,page)}</Link>
       <h1>{destination[lang].title}</h1><p className="lead">{destination[lang].intro}</p>
-      <div className="cards">{destination.photos.length ? destination.photos.map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>) : <DestinationPicture item={destination} lang={lang}/>}</div>
+      <div className="cards">{destination.photos.length ? destination.photos.map((photo,i)=>i===0 ? <DestinationPicture key={i} item={destination} lang={lang}/> : <Picture key={i} photo={photo} lang={lang}/>) : <DestinationPicture item={destination} lang={lang}/>}</div>
       {related.length>0 && <section className="detail"><h2>{l('Expériences liées','Related experiences')}</h2><ul>{related.map(item=><li key={item.slug}><Link className="text-link" href={href(lang,'experiences',item.slug)}>{item[lang].title} ↗</Link></li>)}</ul></section>}
-    </> : <>{title(page)}<DestinationCards items={destinations} lang={lang}/></>}</section>;
+    </> : <>{title(page)}<DestinationCards items={destinations} lang={lang} eager/></>}</section>;
   } else if (page === 'about') {
     body = <article className="section">
       <p className="eyebrow">{copy.motto || agency.motto}</p>
       {title(page)}
       <h2>{copy.gateway || agency.gateway}</h2>
       <div className="split eden-intro"><p className="lead multiline">{copy.about || agency.about}</p>
-        <Gallery lang={lang} items={['team']}/>
+        <Gallery lang={lang} items={['team']} eager/>
       </div>
       <section className="detail" id="events">
         <h2>{l('Eden en action','Eden in Action')}</h2>
@@ -365,9 +360,7 @@ export default async function PublicPage({params,searchParams}:Props) {
       <BrandLogo lang={lang} agencyName={settings.name} header/>
       <DesktopNavigation key={'desktop:'+navigationKey} label={navigationLabel} groups={groups} privateTrip={privateTrip}/>
       <div className="header-actions"><Link className="language" href={languageHref} hrefLang={other} lang={other}>{other==='en'?'English':'Français'}</Link></div>
-      <details className="mobile-nav" key={'mobile:'+navigationKey}><summary>Menu</summary>
-        <nav aria-label={navigationLabel}>{[...groups.flatMap(group=>group.links),privateTrip].map(link=><Link key={link.href} href={link.href} aria-current={link.current?'page':undefined}>{link.label}</Link>)}</nav>
-      </details>
+      <MobileNavigation key={'mobile:'+navigationKey} label={navigationLabel} groups={groups} privateTrip={privateTrip}/>
     </div></header>
     <main id="main">{body}</main>
     <footer className="footer">
@@ -398,6 +391,11 @@ export default async function PublicPage({params,searchParams}:Props) {
           <h2 className="footer-heading" id="footer-social-title">{l('Suivez Eden','Follow Eden')}</h2>
           <ul>{socialLinks.map(([name,url])=><li key={name}><a href={url}>{name} <span aria-hidden="true">↗</span></a></li>)}</ul>
         </nav>}
+        <details className="footer-photo-credit">
+          <summary>{l('Crédits photo','Photo credits')}</summary>
+          <p>{l('Photos provenant de Wikimedia Commons, redimensionnées et converties au format WebP.','Photos from Wikimedia Commons, resized and converted to WebP.')}</p>
+          <ul>{Object.entries(burundiPhotos).map(([slug,photo])=><li key={slug}><a href={photo.source}>{photo[lang]}</a> — {photo.artist}, <a href={photo.licenseUrl}>{photo.license}</a></li>)}</ul>
+        </details>
       </div>
     </footer>
   </>;

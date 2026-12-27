@@ -92,8 +92,9 @@ figcaption {position:absolute;right:.75rem;bottom:.65rem;background:var(--paper)
 .card,.booking-summary {border:1px solid var(--line);background:var(--paper)}
 .card-body {padding:1.4rem}
 .card-body p:last-child {margin-bottom:0}
-.card-body h3 a {text-decoration:none}
-.card-body h3 a:hover {text-decoration:underline}
+.card-body :is(h2,h3) a {text-decoration:none}
+.card-body :is(h2,h3) a:hover {text-decoration:underline}
+.card .card-body h2 {font-size:clamp(1.35rem,3vw,2rem)}
 .lead {font-size:1.14rem;max-width:64ch;margin-bottom:1.75rem}
 .section > .text-link + h1 {margin-top:1rem}
 .detail {padding:2rem 0;border-top:1px solid var(--line);margin-top:1.5rem;scroll-margin-top:1rem}
@@ -187,7 +188,7 @@ summary {cursor:pointer}
 .destination-tile img[src*="burundi-kibira"] {object-position:50% 75%}
 .destination-tile img[src*="burundi-rusizi"] {object-position:50% 60%}
 .destination-copy {padding:clamp(1rem,2.5vw,1.65rem);overflow-wrap:anywhere;text-shadow:0 1px 3px #061e29,0 1px 8px #061e29cc}
-.destination-copy h3 {margin:0;font-size:clamp(1.7rem,3vw,2.55rem)}
+.destination-copy :is(h2,h3) {margin:0;font-size:clamp(1.7rem,3vw,2.55rem)}
 .destination-copy small {display:block;font-size:.875rem;margin-top:.35rem}
 .destination-arrow {position:absolute;top:.8rem;right:.8rem;display:grid;place-items:center;width:2.4rem;height:2.4rem;border:1px solid #fff9ea9c;border-radius:50%;background:#0b263080}
 .destination-tile:is(:hover,:focus-visible) .destination-arrow {color:var(--brand-deep);background:var(--paper)}
@@ -231,7 +232,7 @@ summary {cursor:pointer}
 .service-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) auto;align-items:center;gap:clamp(1.2rem,3vw,3rem);padding:1.4rem clamp(.7rem,2vw,1.5rem);text-decoration:none}
 .service-row:hover,.service-row:focus-visible {background:#edf8fa}
 .service-row:focus-visible {outline-offset:-3px}
-.service-row h3 {margin:0;color:var(--brand-deep);font-size:clamp(1.45rem,2.5vw,2rem)}
+.service-row :is(h2,h3) {margin:0;color:var(--brand-deep);font-size:clamp(1.45rem,2.5vw,2rem)}
 .service-row p {margin:0;max-width:65ch}
 .service-action {width:fit-content;min-height:44px;display:inline-flex;align-items:center;gap:.6rem;padding:.45rem .85rem;border:1px solid #00647755;border-radius:2rem;color:var(--brand-deep);font-size:1rem;font-weight:700;white-space:nowrap}
 .service-row:hover .service-action,.service-row:focus-visible .service-action {background:var(--brand-deep);color:white}
@@ -293,7 +294,7 @@ summary {cursor:pointer}
 .tour-art {position:relative;overflow:hidden;border-radius:.5rem;box-shadow:0 3px 10px #102e3726}
 .tour-art img {width:100%;height:auto;display:block}
 .tour-art span {position:absolute;inset:77% 8% 14% 55%;display:grid;place-items:center;background:#063843;color:#ffe49b;font-size:.65rem;letter-spacing:.08em;line-height:1}
-.eden-packages h3 {margin:0;font:clamp(1.6rem,2.2vw,2rem)/1.1 var(--display);overflow-wrap:anywhere}
+.eden-packages :is(h2,h3) {margin:0;font:clamp(1.6rem,2.2vw,2rem)/1.1 var(--display);overflow-wrap:anywhere}
 .tour-price {color:var(--brand-deep);margin:.75rem 0 .4rem}
 .tour-price strong {font-size:1.4rem}
 .eden-packages summary {color:var(--brand-deep);font-weight:650;cursor:pointer;padding:.65rem 0}

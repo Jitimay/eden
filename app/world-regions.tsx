@@ -21,7 +21,7 @@ export function WorldRegions({lang}:{lang:Locale}) {
     <ul className="regions-grid">
       {regions.map(region=><li key={region.id}>
         <Link className="region-card" href={href(lang,'private')+'?region='+region.id}>
-          <div className="region-image"><Image src={'/regions/'+region.id+'.webp'} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 390px"/></div>
+          <div className="region-image"><Image src={'/regions/'+region.id+'.webp'} alt={t(lang,'Illustration de voyage : ','Travel illustration: ')+region.name[lang]+' — '+region.description[lang]} loading="lazy" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 390px"/></div>
           <div className="region-copy">
             <h3>{region.name[lang]}</h3>
             <p>{region.description[lang]}</p>

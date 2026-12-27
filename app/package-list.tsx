@@ -6,25 +6,27 @@ import { packages } from '../lib/packages';
 export function PackageList({lang,featured=false}:{lang:Locale;featured?:boolean}) {
   const l = (fr:string,en:string)=>t(lang,fr,en);
   const Heading = featured ? 'h2' : 'h1';
+  const TourHeading = featured ? 'h3' : 'h2';
   const quote = l('Demander un devis','Request a quote');
   return <section className="section">
     <p className="eyebrow">{l('Burundi · 2 jours, 1 nuit','Burundi · 2 days, 1 night')}</p>
     <Heading>{l('Circuits pour deux','Tours for two')}</Heading>
     <p>{l('Tarifs indicatifs pour deux personnes. Eden confirme le prix et les disponibilités selon vos dates.','Prices are estimates for two guests. Eden confirms the price and availability for your dates.')}</p>
     <div className="eden-packages">
-      {(featured ? packages.slice(0,3) : packages).map(item=>{
+      {(featured ? packages.slice(0,3) : packages).map((item,index)=>{
         const message=l('Bonjour Eden, je souhaite un devis pour deux personnes pour le circuit ','Hello Eden, please send me a quote for two guests for ')+item.name+'.';
         const context = <span className="sr-only"> — {item.name}</span>;
         return <article key={item.id} id={item.id} aria-labelledby={item.id+'-title'}>
           <div className="tour-heading">
             <div className="tour-art">
               <Image src={'/eden/'+item.id+'.webp'} width={1200} height={1698}
-                sizes="(max-width:650px) 36vw, 150px" alt={l('Affiche du circuit ','Tour poster for ')+item.name}/>
+                sizes="(max-width:650px) 36vw, 150px" alt={l('Affiche du circuit ','Tour poster for ')+item.name+l(' au Burundi avec Eden Global Travels',' in Burundi with Eden Global Travels')}
+                loading={!featured && index===0 ? 'eager' : 'lazy'} fetchPriority={!featured && index===0 ? 'high' : undefined}/>
               {/* All eight originals have the same printed button. Keep it out of the UI. */}
               <span aria-hidden="true">EDEN</span>
             </div>
             <div>
-              <h3 id={item.id+'-title'}>{item.name}</h3>
+              <TourHeading id={item.id+'-title'}>{item.name}</TourHeading>
               <p className="tour-price"><strong>{l(item.price+' $','$'+item.price)}</strong> {l('pour deux','for two')}</p>
               <span>{l('2 jours, 1 nuit','2 days, 1 night')}</span>
             </div>

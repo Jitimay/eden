@@ -2,8 +2,11 @@ import { agencyCopy, socialPlatforms } from '../../lib/agency';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { staffDatabase } from '../../lib/db';
+import { resolveDestinationPhotos } from '../../lib/destination-photos';
 import { date, locales, type Entry, type Experience, type Settings } from '../../lib/content';
-import { localizedFields, type ContentTable } from '../../lib/admin-fields';
+import { localizedFields, seoFields, type ContentTable } from '../../lib/admin-fields';
+import { pageSeo } from '../../lib/seo';
+import type { Page } from '../../lib/content';
 import { changeReservation, saveContent, saveDeparture, signIn, signOut } from './actions';
 
 import { PhotoFields } from './photos';
@@ -38,6 +41,21 @@ function ContentForm({table,entry,settings,destinations=[]}:{table:ContentTable;
       {Object.entries(localizedFields[table]).map(([key,name])=><label key={key}>{name}
         <textarea name={lang+'_'+key} rows={key==='intro' || key==='itinerary' || key==='terms' || key==='privacy' ? 4 : 2} defaultValue={current?.[lang][key] ?? (table==='settings' ? (agencyCopy[lang] as Record<string,string>)[key] : undefined) ?? ''} required={key==='title' || key==='intro'} maxLength={20000}/>
       </label>)}
+      <details className="admin-seo">
+        <summary>SEO and social sharing</summary>
+        <p>Leave a field empty to use automatically generated metadata. Recommended: 50–60 characters for titles and 150–160 for descriptions.</p>
+        {seoFields(table).map(group=>{
+          const defaults=table==='settings' ? pageSeo[lang][group.page as Page] : undefined;
+          const fields=<>
+            <label>SEO title<input name={lang+'_'+group.title} defaultValue={current?.[lang][group.title] ?? ''} placeholder={defaults?.[0] ?? current?.[lang].title ?? ''} maxLength={1000}/></label>
+            <label>SEO description<textarea name={lang+'_'+group.description} rows={3} defaultValue={current?.[lang][group.description] ?? ''} placeholder={defaults?.[1] ?? current?.[lang].intro ?? ''} maxLength={1000}/></label>
+            <label>Social sharing image URL<input name={lang+'_'+group.image} defaultValue={current?.[lang][group.image] ?? ''} placeholder="https://… or /destinations/…" maxLength={2048}/></label>
+          </>;
+          return table==='settings'
+            ? <details key={group.page}><summary>{group.name}</summary>{fields}</details>
+            : <div key={group.page}>{fields}</div>;
+        })}
+      </details>
     </fieldset>)}</div>
     <PhotoFields name={table==='settings'?'gallery':'photos'} initial={settings?.gallery ?? entry?.photos ?? []} label={table==='settings'?'Past outing gallery':'Photos'}/>
     <button className="button solid">Save</button>
@@ -72,7 +90,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<{notice
   ]);
   if ([config,dest,exp,trips,res,inq].some(result=>result.error)) throw new Error('Could not load the staff dashboard');
   const settings = config.data as Settings;
-  const destinations = dest.data as Entry[], experiences = exp.data as Experience[], departures = trips.data as AdminDeparture[];
+  const destinations = (dest.data as Entry[]).map(item=>({...item,photos:resolveDestinationPhotos(item.slug,item.photos)})), experiences = exp.data as Experience[], departures = trips.data as AdminDeparture[];
   const reservations = res.data as Booking[], inquiries = inq.data as Inquiry[];
   const missing = locales.flatMap(lang=>(['terms','privacy'] as const).filter(key=>!settings[lang][key]?.trim()).map(key=>localizedFields.settings[key]+' ('+lang.toUpperCase()+')'));
   return <main className="section admin">

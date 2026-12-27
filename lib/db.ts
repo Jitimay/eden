@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { defaults, fallbackDestinations, historical, type Departure, type Entry, type Experience, type Settings } from './content';
+import { resolveDestinationPhotos } from './destination-photos';
 
 export const demoEnabled = () => process.env.EDEN_DEMO === 'true' && process.env.NODE_ENV !== 'production';
 
@@ -40,7 +41,7 @@ export async function staffDatabase() {
 
 export const catalog = cache(async () => {
   const db = database();
-  if (!db) return {settings:defaults,destinations:fallbackDestinations,experiences:[historical],departures:[] as Departure[]};
+  if (!db) return {settings:defaults,destinations:fallbackDestinations.map(item=>({...item,photos:resolveDestinationPhotos(item.slug,item.photos)})),experiences:[historical],departures:[] as Departure[]};
   let experiences = db.from('experiences').select('*').eq('published',true);
   if (!demoEnabled()) experiences = experiences.eq('demo',false);
   const results = await Promise.all([
@@ -53,5 +54,5 @@ export const catalog = cache(async () => {
     if (result.error) throw new Error('Could not load Eden catalog: ' + (result.error.code || result.error.message));
   }
   const [settings,destinations,trips,departures] = results;
-  return {settings:settings.data as Settings,destinations:destinations.data as Entry[],experiences:trips.data as Experience[],departures:departures.data as Departure[]};
+  return {settings:settings.data as Settings,destinations:(destinations.data as Entry[]).map(item=>({...item,photos:resolveDestinationPhotos(item.slug,item.photos)})),experiences:trips.data as Experience[],departures:departures.data as Departure[]};
 });

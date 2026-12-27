@@ -65,6 +65,21 @@ export async function fixtureServer(db) {
         await db.query('insert into '+identifier(table)+'('+fields.map(identifier).join(',')+') values('+values.map((_,i)=>'$'+(i+1)).join(',')+')',values);
         return send(201,[]);
       }
+      if (req.method==='PATCH') {
+        const values=[];
+        const assignments=Object.entries(body).map(([key,value])=>{
+          values.push(value!==null && typeof value==='object'?JSON.stringify(value):value);
+          return identifier(key)+'=$'+values.length;
+        });
+        const conditions=[];
+        for(const [key,query] of url.searchParams) {
+          if(!query.startsWith('eq.'))continue;
+          values.push(query.slice(3));
+          conditions.push(identifier(key)+'=$'+values.length);
+        }
+        const {rows}=await db.query('update '+identifier(table)+' set '+assignments.join(',')+(conditions.length?' where '+conditions.join(' and '):'')+' returning *',values);
+        return send(200,req.headers.accept==='application/vnd.pgrst.object+json'?rows[0]??null:rows);
+      }
       if (req.method!=='GET') return send(405,{message:'Unknown fixture method'});
       const values = [];
       const conditions = [];

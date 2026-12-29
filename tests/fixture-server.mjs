@@ -13,8 +13,9 @@ const identifier = field => {
   return '"' + field + '"';
 };
 const rpc = {
+  allow_submission:['p_bucket','p_limit'],
   upcoming_departures:['include_demo'],
-  request_reservation:['p_key','p_departure','p_guests','p_name','p_contact','p_locale','p_demo'],
+  request_reservation:['p_key','p_departure','p_guests','p_name','p_contact','p_locale','p_demo','p_price','p_start'],
   change_reservation:['p_id','p_status']
 };
 

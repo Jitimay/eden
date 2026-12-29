@@ -100,7 +100,11 @@ export async function changeReservation(booking:string, form:FormData) {
   const next = z.enum(['confirmed','declined','cancelled']).safeParse(field(form,'status'));
   if (!next.success || !id.safeParse(booking).success) done('invalid');
   const {data,error} = await db.rpc('change_reservation',{p_id:booking,p_status:next.data});
+  if (error && ['unavailable','quote_changed'].includes(error.message)) done(error.message);
   if (error) done(error.message==='capacity'?'capacity':error.message==='invalid_transition'?'transition':'save_failed');
-  if (data.changed && data.status==='confirmed') await emailReservation(data.contact,data.locale,data.id,'confirmed');
+  if (data.changed) {
+    const settings = data.status==='confirmed' ? await db.from('settings').select('fr,en').eq('id',1).single() : null;
+    await emailReservation(data.contact,data.locale,data.id,next.data,data,settings?.data?.[data.locale==='fr'?'fr':'en']?.payment);
+  }
   saved();
 }

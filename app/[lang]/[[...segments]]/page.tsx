@@ -1,3 +1,4 @@
+import { DepartureSelection, DepartureSummary } from '../../departure-selection';
 import { Gallery } from '../../eden-gallery';
 import { PackageList } from '../../package-list';
 import { packages } from '../../../lib/packages';
@@ -129,6 +130,7 @@ export default async function PublicPage({params,searchParams}:Props) {
   const {page,slug} = parse(lang,segments);
   const query = await searchParams;
   const {settings,destinations,experiences,departures} = await catalog();
+  const emailFallback = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? undefined : settings.email;
   const copy = settings[lang];
   const agency = agencyCopy[lang];
   const l = (fr:string,en:string) => t(lang,fr,en);
@@ -242,16 +244,15 @@ export default async function PublicPage({params,searchParams}:Props) {
     if (!trip) notFound();
     const content = trip[lang];
     const dates = departures.filter(d=>d.experience===slug);
-    const chosen = dates.find(d=>d.id===query.departure) || dates[0];
+    const chosen = query.departure ? dates.find(d=>d.id===query.departure) : dates[0];
     const open = dates.filter(d=>!d.closed && d.remaining>0);
-    body = <article className="section">
+    body = <DepartureSelection key={String(query.departure ?? dates[0]?.id)} dates={dates} initial={chosen?.id}><article className="section">
       <Link className="text-link" href={href(lang,page)}>← {label(lang,page)}</Link>
       <h1>{content.title}</h1><p className="lead">{content.intro}</p>
       <div className="split">
         <Picture photo={trip.photos[0] || destinationPhoto(trip.destination) || stock} lang={lang} eager/>
         <div className="card-body booking-summary">
-          {chosen ? <><p className="eyebrow">{status(chosen,lang)}</p><h2>{date(chosen.starts_at,lang)}</h2>
-          <p>{price(chosen.price_bif,lang)} {l('par personne','per person')} · {[content.location,content.duration].filter(Boolean).join(' · ')}</p>
+          {dates.length ? <><DepartureSummary lang={lang} details={[content.location,content.duration].filter(Boolean).join(' · ')}/>
           {content.included && <p className="multiline">{content.included}</p>}
           {open.length>0 && <a className="button solid" href="#reserve">{book}</a>}</> : <Empty lang={lang}/>}
         </div>
@@ -264,9 +265,9 @@ export default async function PublicPage({params,searchParams}:Props) {
       {dates.length>0 && <section className="detail"><h2>{l('Départs','Departures')}</h2><ul>{dates.map(d=><li key={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)} · {status(d,lang)}</li>)}</ul></section>}
       {trip.photos.length>1 && <div className="cards">{trip.photos.slice(1).map((photo,i)=><Picture key={i} photo={photo} lang={lang}/>)}</div>}
       {details.map(([key,fr,en])=>content[key] || (key==='pickup' && safeUrl(content.map)) ? <section className="detail" key={key}><h2>{l(fr,en)}</h2><p className="multiline">{content[key]}</p>{key==='pickup' && safeUrl(content.map) && <a className="text-link" href={safeUrl(content.map)}>{l('Voir la carte','View map')} ↗</a>}</section> : null)}
-      {open.length>0 && <section className="detail" id="reserve"><h2>{book}</h2><p>{l('L’équipe confirme les places et communique les modalités de paiement.','Our team confirms places and provides payment instructions.')}</p><Link href={href(lang,'terms')}>{label(lang,'terms')} ↗</Link><SubmissionForm lang={lang} kind="reservation" departures={open} initialDeparture={open.find(d=>d.id===chosen?.id)?.id}/></section>}
+      {open.length>0 && <section className="detail" id="reserve"><h2>{book}</h2><p>{l('L’équipe confirme les places et communique les modalités de paiement.','Our team confirms places and provides payment instructions.')}</p><Link href={href(lang,'terms')}>{label(lang,'terms')} ↗</Link><SubmissionForm lang={lang} kind="reservation" departures={open}/></section>}
       {open.length>0 && <a className="mobile-book button solid" href="#reserve">{book} ↗</a>}
-    </article>;
+    </article></DepartureSelection>;
   } else if (page === 'packages') {
     body = <PackageList lang={lang}/>;
   } else if (page === 'destinations') {
@@ -318,7 +319,7 @@ export default async function PublicPage({params,searchParams}:Props) {
       <div className="contact-layout">
         <section className="contact-message">
           <h2>{l('Écrivez-nous','Send us a message')}</h2>
-          <SubmissionForm key={lang+'/'+(service?.id ?? page)} lang={lang} kind="contact" subject={service?.[lang][0]}/>
+          <SubmissionForm emailFallback={emailFallback} key={lang+'/'+(service?.id ?? page)} lang={lang} kind="contact" subject={service?.[lang][0]}/>
         </section>
         <aside className="contact-office">
           <h2>{l('Notre agence','Our office')}</h2>
@@ -352,7 +353,7 @@ export default async function PublicPage({params,searchParams}:Props) {
           ? l('Vous représentez une agence, un voyagiste ou une communauté de voyageurs ? Parlez-nous du projet que vous aimeriez organiser au Burundi.','Represent a travel agency, tour operator, or travel community? Tell us what you’d like to organize in Burundi.')
           : copy.private || l('Parlez-nous du voyage que vous imaginez pour votre famille, votre entreprise ou vos voyageurs, au Burundi ou à l’étranger.','Tell us about the trip you have in mind for your family, company, or travelers, in Burundi or abroad.')}</p>
       </div>
-      <SubmissionForm key={lang+'/'+(tour?.id ?? region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind="private" partner={partnership} interest={tour?.name ?? region?.name[lang]} initialGuests={tour ? 2 : 1}/>
+      <SubmissionForm emailFallback={emailFallback} key={lang+'/'+(tour?.id ?? region?.id ?? (partnership ? 'partner' : page))} lang={lang} kind="private" partner={partnership} interest={tour?.name ?? region?.name[lang]} initialGuests={tour ? 2 : 1}/>
     </section>;
   } else {
     body = <section className="section readable">{title(page)}<p className="lead multiline">{copy[page] || l('Ce texte sera publié après validation par l’agence.','This policy will be published once approved by the agency.')}</p>

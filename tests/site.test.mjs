@@ -81,6 +81,7 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await expect(page).toHaveURL(base+tripUrl.replace('/fr/','/en/'));
       await expect(page.locator('html')).toHaveAttribute('lang','en');
       await expect(page.getByRole('heading',{name:'DEMO — Karera outing',exact:true})).toBeVisible();
+      await expect(page.getByLabel('Departure',{exact:true})).toHaveValue(departure);
       await page.getByLabel('Number of guests').fill('2');
       await page.getByLabel('Full name').fill('Demo Guest');
       await page.getByLabel('Email or phone').fill('guest@example.invalid');
@@ -100,7 +101,12 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       assert.equal((await db.query('select status from reservations where id=$1',[reference])).rows[0].status,'confirmed');
       await check(tripUrl.replace('/fr/','/en/'),'DEMO — Karera outing');
       await expect(page.getByText('Sold out',{exact:true})).toBeVisible();
-      await expect(page.getByLabel('Departure',{exact:true})).not.toHaveValue(departure);
+      const selector = page.getByLabel('Departure',{exact:true});
+      await expect(selector).toHaveValue('');
+      await expect(page.getByRole('button',{name:'Request reservation'})).toBeDisabled();
+      await selector.selectOption({index:1});
+      await expect(page.locator('.booking-summary')).toContainText('Spots available');
+      await expect(page.getByRole('button',{name:'Request reservation'})).toBeEnabled();
       await check('/en/private-trips','Private trips');
       for (const [label,value] of [['Preferred dates','January (fixture)'],['Experience of interest','Karera'],['Transport needs','Group pickup'],['Full name','Demo Organizer'],['Email or phone','organizer@example.invalid']]) {
         await page.getByLabel(label,{exact:true}).fill(value);
@@ -113,6 +119,13 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await page.getByLabel('Message',{exact:true}).fill('Message de vérification locale.');
       await page.getByRole('button',{name:'Envoyer',exact:true}).click();
       await expect(page.getByRole('status')).toContainText('Message reçu');
+      const attempt = (website='')=>page.request.post(base+'/api/submissions',{data:{
+        kind:'contact',locale:'en',name:'Rate Test',contact:'limit@example.invalid',message:'Local test',website
+      }});
+      assert.equal((await attempt('bot')).status(),400);
+      for (let i=0;i<6;i++) assert.equal((await attempt()).status(),200);
+      assert.equal((await attempt()).status(),429);
+      assert.equal((await db.query("select count(*)::int as n from inquiries where details->>'name'='Rate Test'")).rows[0].n,6);
       await check('/admin','Staff dashboard');
       await expect(page.getByText('Demo Organizer')).toBeVisible();
       await expect(page.getByText('Contact Démo')).toBeVisible();

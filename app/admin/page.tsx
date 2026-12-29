@@ -2,7 +2,7 @@ import { agencyCopy, socialPlatforms } from '../../lib/agency';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { staffDatabase } from '../../lib/db';
-import { date, locales, type Entry, type Experience, type Settings } from '../../lib/content';
+import { date, price, locales, type Entry, type Experience, type Settings } from '../../lib/content';
 import { localizedFields, type ContentTable } from '../../lib/admin-fields';
 import { changeReservation, saveContent, saveDeparture, signIn, signOut } from './actions';
 
@@ -14,6 +14,8 @@ const messages:Record<string,string> = {
   configuration:'Supabase is not configured.',login:'Check your email and password.',denied:'This account has no staff access.',
   saved:'Saved.',invalid:'Check the required fields, dates, and photo entries.',save_failed:'The change could not be saved.',
   duplicate:'That slug or departure already exists.',capacity:'There are not enough seats for this change.',
+  unavailable:'Departure closed, unpublished or expired. Review availability.',
+  quote_changed:'The original quote is missing or has changed. Ask the guest to request the current offer again.',
   transition:'This reservation has already changed. Review its current status.'
 };
 
@@ -58,7 +60,7 @@ function DepartureForm({entry,experiences}:{entry?:AdminDeparture;experiences:Ex
   </form>;
 }
 
-type Booking = {id:string;departure:string;guests:number;name:string;contact:string;locale:string;status:string;created_at:string};
+type Booking = {quoted_start:string|null;total_bif:number|null;unit_price_bif:number|null;id:string;departure:string;guests:number;name:string;contact:string;locale:string;status:string;created_at:string};
 type Inquiry = {id:string;kind:string;details:Record<string,string|number>;created_at:string};
 export default async function Admin({searchParams}:{searchParams:Promise<{notice?:string}>}) {
   const {notice} = await searchParams;
@@ -87,7 +89,10 @@ export default async function Admin({searchParams}:{searchParams:Promise<{notice
         const trip = experiences.find(e=>e.slug===departure?.experience);
         return <article className="admin-row" key={booking.id}><h3>{booking.name} · {booking.status}</h3>
           <p>{trip?.en.title} {departure && date(departure.starts_at,'en')} · {booking.guests} guest(s) · {booking.contact} · {booking.locale.toUpperCase()}</p><p className="reference">{booking.id}</p>
-          {booking.status==='confirmed' && settings[booking.locale==='fr'?'fr':'en'].payment && <p className="multiline">{settings[booking.locale==='fr'?'fr':'en'].payment}</p>}
+          {booking.quoted_start && booking.total_bif!==null && booking.unit_price_bif!==null
+            ? <p>Original offer · {date(booking.quoted_start,'en')} · {price(booking.unit_price_bif,'en')} per guest · {price(booking.total_bif,'en')} total</p>
+            : <p>Original offer unavailable</p>}
+          {booking.status==='confirmed'  && settings[booking.locale==='fr'?'fr':'en'].payment && <p className="multiline">{settings[booking.locale==='fr'?'fr':'en'].payment}</p>}
           {['requested','confirmed'].includes(booking.status) && <form className="actions" action={changeReservation.bind(null,booking.id)}>
             {booking.status==='requested' && <><button className="button solid" name="status" value="confirmed">Confirm</button><button className="button quiet" name="status" value="declined">Decline</button></>}
             <button className="button quiet" name="status" value="cancelled">Cancel</button>

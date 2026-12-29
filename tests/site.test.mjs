@@ -51,7 +51,7 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await expect(cards).toHaveCount(prices.length);
       for (const [i,card] of (await cards.all()).entries()) {
         const id = await card.getAttribute('id');
-        const name = await card.locator('h3').innerText();
+        const name = await card.locator('h2, h3').innerText();
         const poster = card.locator('.tour-art img');
         await poster.scrollIntoViewIfNeeded();
         await expect(poster).toBeVisible();
@@ -154,6 +154,49 @@ test('mobile bilingual navigation and booking workflow', {timeout:120000},async 
       await checkTours();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth),false);
       await check('/en/experiences/adventure-brunch-karera','Behind the campaign');
+
+      await check('/admin','Staff dashboard');
+      const destination=page.locator('#destinations > details').filter({has:page.locator('summary',{hasText:'Karera Falls'})}).first();
+      await destination.locator(':scope > summary').click();
+      const destinationSeo=destination.locator('details.admin-seo').nth(1);
+      await destinationSeo.locator('summary').click();
+      await destinationSeo.getByLabel('SEO title').fill('Custom Karera Falls title for Eden Global Travels');
+      await destinationSeo.getByLabel('SEO description').fill('Custom description for Karera Falls.');
+      await destinationSeo.getByLabel('Social sharing image URL').fill('/destinations/burundi-gitega.webp');
+      await destination.getByRole('button',{name:'Save',exact:true}).click();
+      await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+      await page.goto(base+'/en/discover/karera');
+      await expect(page).toHaveTitle('Custom Karera Falls title for Eden Global Travels');
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content','Custom description for Karera Falls.');
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',base+'/destinations/burundi-gitega.webp');
+      await page.goto(base+'/fr/decouvrir/karera');
+      await expect(page).toHaveTitle(/Chutes de Karera/);
+
+      await check('/admin','Staff dashboard');
+      const settings=page.locator('#settings > details');
+      await settings.locator(':scope > summary').click();
+      const settingsSeo=settings.locator('details.admin-seo').first();
+      await settingsSeo.locator(':scope > summary').click();
+      const contactSeo=settingsSeo.locator('details').filter({has:page.locator('input[name="fr_seo_contact_title"]')});
+      await contactSeo.locator('summary').click();
+      await contactSeo.getByLabel('SEO title').fill('Custom contact title for Eden Global Travels');
+      await settings.getByRole('button',{name:'Save',exact:true}).click();
+      await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+      await page.goto(base+'/fr/contact');
+      await expect(page).toHaveTitle('Custom contact title for Eden Global Travels');
+
+      await check('/admin','Staff dashboard');
+      const reopened=page.locator('#destinations > details').filter({has:page.locator('summary',{hasText:'Karera Falls'})}).first();
+      await reopened.locator(':scope > summary').click();
+      const reopenedSeo=reopened.locator('details.admin-seo').nth(1);
+      await reopenedSeo.locator('summary').click();
+      await reopenedSeo.getByLabel('SEO title').fill('');
+      await reopenedSeo.getByLabel('SEO description').fill('');
+      await reopenedSeo.getByLabel('Social sharing image URL').fill('');
+      await reopened.getByRole('button',{name:'Save',exact:true}).click();
+      await expect(page.getByText('Saved.',{exact:true})).toBeVisible();
+      await page.goto(base+'/en/discover/karera');
+      await expect(page).toHaveTitle(/Karera Falls \| Visit Burundi/);
     } catch (error) {
       console.error(logs);
       throw error;

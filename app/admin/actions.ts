@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { authClient, staffDatabase } from '../../lib/db';
 import { safeUrl, locales } from '../../lib/content';
 import { emailReservation } from '../../lib/email';
-import { localizedFields, type ContentTable } from '../../lib/admin-fields';
+import { localizedFields, seoFields, type ContentTable } from '../../lib/admin-fields';
 
 const field = (form:FormData,key:string) => String(form.get(key) ?? '').trim();
 const id = z.uuid();
@@ -50,14 +50,32 @@ export async function signOut() {
 export async function saveContent(table:ContentTable, existing:string|null, form:FormData) {
   const db = await requireStaff();
   if (!(table in localizedFields)) done('invalid');
+  const groups = seoFields(table);
+  const seoKeys = groups.flatMap(group=>[group.title,group.description,group.image]);
+  const imageKeys = new Set(groups.map(group=>group.image));
+  let previous:Partial<Record<'fr'|'en',Record<string,string>>> = {};
+  if (existing && locales.some(lang=>seoKeys.some(key=>!form.has(lang+'_'+key)))) {
+    const {data,error} = await db.from(table).select('fr,en').eq(table==='settings'?'id':'slug',existing).maybeSingle();
+    if (error) done('save_failed');
+    previous = data ?? {};
+  }
   let values;
   try {
-    const copy = Object.fromEntries(locales.map(lang=>[lang,Object.fromEntries(Object.keys(localizedFields[table]).map(key=>{
-      const value = z.string().max(20000).parse(field(form,lang+'_'+key));
-      if ((key==='title' || key==='intro') && !value) throw new Error('missing translation');
-      if (key==='map' && value && !safeUrl(value)) throw new Error('map URL');
-      return [key,value];
-    }))]));
+    const copy = Object.fromEntries(locales.map(lang=>{
+      const content:Record<string,string> = Object.fromEntries(Object.keys(localizedFields[table]).map(key=>{
+        const value = z.string().max(20000).parse(field(form,lang+'_'+key));
+        if ((key==='title' || key==='intro') && !value) throw new Error('missing translation');
+        if (key==='map' && value && !safeUrl(value)) throw new Error('map URL');
+        return [key,value];
+      }));
+      for (const key of seoKeys) {
+        const name = lang+'_'+key;
+        const value = form.has(name) ? z.string().max(imageKeys.has(key)?2048:1000).parse(field(form,name)) : previous[lang]?.[key];
+        if (imageKeys.has(key) && value && !safeUrl(value)) throw new Error('SEO image URL');
+        if (value) content[key] = value;
+      }
+      return [lang,content];
+    }));
     if (table === 'settings') {
       const email = field(form,'email');
       const phone = field(form,'phone');

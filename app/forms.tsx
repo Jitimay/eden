@@ -1,11 +1,11 @@
 'use client';
-import { useDeparture } from './departure-selection';
+import { useBookingSelection } from './booking-selection';
 import { useRef, useState, type FormEvent } from 'react';
 import { href, date, price, t, type Departure, type Locale } from '../lib/content';
 
 export function SubmissionForm({lang,kind,departures=[],interest,subject,initialGuests=1,partner=false,emailFallback}:{emailFallback?:string;lang:Locale;kind:'reservation'|'private'|'contact';departures?:Departure[];interest?:string;initialGuests?:number;subject?:string;partner?:boolean}) {
-  const selection = useDeparture();
-  const selected = departures.find(d=>d.id===selection?.selected?.id);
+  const selection = useBookingSelection();
+  const selected = departures.find(d=>d.id===selection?.selected);
   const key = useRef('');
   const fingerprint = useRef('');
   const busy = useRef(false);
@@ -51,8 +51,8 @@ export function SubmissionForm({lang,kind,departures=[],interest,subject,initial
     const statuses:Record<string,string> = {requested:l('Demande de réservation reçue','Reservation requested'),confirmed:l('Réservation confirmée','Reservation confirmed'),declined:l('Réservation refusée','Reservation declined'),cancelled:l('Réservation annulée','Reservation cancelled')};
     return <div className="notice" role="status"><strong>{state.reference ? statuses[state.status ?? 'requested'] : l('Message reçu','Message received')}</strong>{state.reference && <p>{l('Référence','Reference')} <span className="reference">{state.reference}</span></p>}{state.status === 'requested' && <p>{l('Notre équipe vous contactera après examen de votre demande.','Our team will contact you after reviewing your request.')}</p>}</div>;
   }
-  return <form className="form" onSubmit={submit}>
-    {kind === 'reservation' && <div className="form-field"><label htmlFor="booking-departure">{l('Départ','Departure')}</label><select id="booking-departure" name="departure" value={selected?.id ?? ''} onChange={event=>selection?.choose(event.target.value)} required>
+  return <form className="form" method="post" onSubmit={submit}>
+    {kind === 'reservation' && <div className="form-field"><label htmlFor="booking-departure">{l('Départ','Departure')}</label><select id="booking-departure" name="departure" value={selected?.id ?? ''} onChange={event=>selection?.setSelected(event.target.value)} required>
       <option disabled value="">{l('Choisissez un départ','Choose a departure')}</option>{departures.map(d=><option key={d.id} value={d.id}>{date(d.starts_at,lang)} · {price(d.price_bif,lang)}</option>)}</select></div>}
     <input name="website" hidden tabIndex={-1} autoComplete="off" aria-hidden="true"/>
     {kind === 'private' && <>
